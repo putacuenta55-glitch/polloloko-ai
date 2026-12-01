@@ -56,6 +56,24 @@ const MAX_WAIT_MS = 180_000;
 const panel = "rounded-3xl border border-border bg-card p-5 shadow-card sm:p-6";
 const fieldLabel =
   "font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground";
+const TEMPLATES = [
+  {
+    label: "🕺 Baile viral",
+    prompt: "La persona o personaje bailando reggaetón con gafas de sol bajo luces de neón, movimiento fluido y realista",
+  },
+  {
+    label: "🐶 Mascota ejecutiva",
+    prompt: "El animal de la foto vestido con traje de ejecutivo dando un discurso serio frente a micrófonos, estilo realista",
+  },
+  {
+    label: "🦈 Surf extremo",
+    prompt: "Surfeando una ola gigante al atardecer con un tiburón con gafas de sol detrás, cámara lenta cinematográfica",
+  },
+  {
+    label: "🎂 Felicitación loca",
+    prompt: "Un pollo gigante con gafas de sol cantando cumpleaños feliz rodeado de confeti y fuegos artificiales",
+  },
+];
 
 const IDEAS = [
   "Un pollo con gafas de sol surfeando una ola gigante al atardecer, cámara lenta",
@@ -101,7 +119,8 @@ export function Generator({
   const check = useServerFn(checkVideo);
 
   const [model, setModel] = useState<ModelId>("seedance");
-  const [ratio, setRatio] = useState<AspectRatio>("16:9");
+  const [ratio, setRatio] = useState<AspectRatio>("9:16")
+                                      
   const [prompt, setPrompt] = useState("");
 
   const [imageFile, setImageFile] = useState<{
@@ -397,19 +416,20 @@ export function Generator({
               placeholder="Ej: Un pollo con gafas de sol bailando bajo luces de neón, movimiento suave..."
               className="mt-3 w-full resize-none rounded-2xl border border-input bg-background p-4 text-base leading-relaxed text-foreground outline-none transition placeholder:text-muted-foreground/50 focus:border-yolk focus:ring-2 focus:ring-yolk/30"
             />
-            <div className="mt-3 flex flex-wrap gap-2">
-              {IDEAS.map((idea) => (
+                        <div className="mt-3 grid grid-cols-2 gap-2">
+              {TEMPLATES.map((tpl) => (
                 <button
-                  key={idea}
+                  key={tpl.label}
                   type="button"
                   disabled={busy}
-                  onClick={() => setPrompt(idea)}
-                  className="max-w-full truncate rounded-full border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground transition hover:border-yolk/60 hover:text-yolk"
+                  onClick={() => setPrompt(tpl.prompt)}
+                  className="rounded-xl border border-border bg-background px-3 py-2 text-left text-xs font-medium text-foreground transition hover:border-yolk hover:bg-yolk/10 hover:text-yolk"
                 >
-                  {idea}
+                  {tpl.label}
                 </button>
               ))}
             </div>
+            
 
             <p className={cn(fieldLabel, "mt-6")}>
               2. Añade foto y audio (Opcional)
