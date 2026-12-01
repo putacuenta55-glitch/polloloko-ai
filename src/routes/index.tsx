@@ -1,6 +1,7 @@
-
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Generator } from "@/components/polloloko/Generator";
+import { LockScreen } from "@/components/polloloko/LockScreen";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -9,7 +10,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Combina texto, fotos y audio para crear vídeos con IA de 5 segundos. Prueba gratuita disponible y descarga en MP4.",
+          "Combina texto, fotos y audio para crear vídeos con IA de 5 segundos sin marca de agua.",
       },
       { property: "og:title", content: "polloloko — Vídeo IA con texto, fotos y audio" },
       {
@@ -22,14 +23,31 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
+
 function Index() {
+  const [code, setCode] = useState("PUBLIC");
+  const [showLock, setShowLock] = useState(false);
+
+  if (showLock) {
+    return (
+      <LockScreen
+        onUnlock={(unlockedCode) => {
+          setCode(unlockedCode);
+          setShowLock(false);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#101010] text-white">
       <Generator
-        code="PUBLIC"
-        onLock={() => {}}
+        code={code}
+        onLock={() => setShowLock(true)}
       />
-      <section className="max-w-3xl mx-auto px-4 py-12 space-y-10 text-sm text-zinc-300">
+      <section className="max-w-2xl mx-auto px-4 py-12 space-y-10 text-sm text-zinc-300">
+        
+
         <div>
           <h2 className="text-xl font-bold text-white mb-4">Cómo crear vídeos con inteligencia artificial en 3 pasos</h2>
           <ol className="space-y-3 list-decimal list-inside">
