@@ -41,7 +41,8 @@ const toDataUrl = (file: File): Promise<string> =>
 export function Generator() {
   const [prompt, setPrompt] = useState("");
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("9:16");
-  const [modelId, setModelId] = useState<ModelId>(VIDEO_MODELS[0]?.id ?? ("fal-ai/kling-video" as ModelId));
+    const [model, setModel] = useState<ModelId>("wan");
+  const [code, setCode] = useState("GRATIS");
   const [style, setStyle] = useState(STYLES[0]);
   const [showExtra, setShowExtra] = useState(false);
   const [chickenCameo, setChickenCameo] = useState(false);
@@ -80,14 +81,6 @@ export function Generator() {
     } catch {}
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
   }, []);
-
-  const saveAvatar = () => {
-    const clean = avatarName.trim().startsWith("@") ? avatarName.trim() : `@${avatarName.trim() || "MiAvatar"}`;
-    setAvatarName(clean);
-    localStorage.setItem("polloloko:avatar_data", JSON.stringify({ name: clean, mood: avatarMood, traits: avatarTraits, photo: avatarPhoto }));
-    setOpenAvatar(false);
-  };
-
   const generate = async () => {
     if (!prompt.trim() && !imgUrl && !avatarPhoto) {
       setError("Escribe una descripción, sube una foto o activa tu avatar.");
@@ -102,7 +95,14 @@ export function Generator() {
 
     try {
       const res: any = await submitVideo({
-        data: { prompt: fullPrompt, aspectRatio, modelId, imageUrl: (imgUrl || (usesAvatar ? avatarPhoto : null)) ?? undefined, audioUrl: (audUrl || (usesAvatar ? avatarVoice : null)) ?? undefined },
+        data: {
+          prompt: fullPrompt,
+          aspectRatio,
+          model,
+          code: code || "GRATIS",
+          imageUrl: (imgUrl || (usesAvatar ? avatarPhoto : null)) ?? undefined,
+          audioUrl: (audUrl || (usesAvatar ? avatarVoice : null)) ?? undefined,
+        },
       });
       const direct = res?.videoUrl ?? res?.url;
       const reqId = res?.requestId ?? res?.id;
@@ -113,7 +113,7 @@ export function Generator() {
       const start = Date.now();
       const poll = async () => {
         if (Date.now() - start > 180_000) { setPhase("error"); setError("Tiempo agotado. Inténtalo de nuevo."); return; }
-        const st: any = await checkVideo({ data: { requestId: reqId, modelId } });
+        const st: any = await checkVideo({ data: { requestId: reqId, model } });
         const ready = st?.videoUrl ?? st?.url;
         if (ready || st?.status === "COMPLETED") {
           if (ready) { setVideoUrl(ready); localStorage.setItem("polloloko:last_video", ready); }
@@ -129,7 +129,7 @@ export function Generator() {
       setError(e?.message || "Error al conectar con la IA.");
     }
   };
-    return (
+  return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 text-foreground">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-amber-500/25 bg-zinc-950 px-5 py-4 shadow-xl">
         <div className="flex items-center gap-3">
