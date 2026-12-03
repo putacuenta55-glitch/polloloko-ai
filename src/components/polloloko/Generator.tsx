@@ -6,13 +6,14 @@ import { ASPECT_RATIOS, PROMPT_MAX, type AspectRatio, type ModelId } from "@/lib
 import { checkVideo, submitVideo } from "@/lib/video.functions";
 import { cn } from "@/lib/utils";
 
+
+const DEMO_VIDEO_URL = "/VID_20261126_193439.mp4";
 const STRIPE_PLANS = [
   { id: "single", title: "1 vídeo IA en HD", price: "1,99 €", subtitle: "Pago único · Sin marca de agua", url: "https://stripe.com", popular: false },
   { id: "pack_loko", title: "Pack Loko (5 vídeos)", price: "8,50 €", subtitle: "5 vídeos + Avatar IA + 4K", url: "https://stripe.com", popular: true },
   { id: "pro", title: "Pase Mensual Pro", price: "24,99 €/mes", subtitle: "Vídeos ilimitados estándar + 60 HD", url: "https://stripe.com", popular: false },
   { id: "full", title: "Full Equip Ilimitado", price: "49,99 €/mes", subtitle: "Acceso total 4K + Avatar + prioridad", url: "https://stripe.com", popular: false },
 ];
-const DEMO_VIDEO_URL = "/VID_20261126_193439.mp4";
 const TEMPLATES = [
   { label: "🕺 Baile viral", prompt: "Bailando reggaetón con gafas de sol bajo luces de neón, cámara fluida" },
   { label: "🐔 Mascota ejecutiva", prompt: "Vestido con traje de ejecutivo dando una charla motivacional en oficina moderna" },
