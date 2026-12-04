@@ -41,15 +41,11 @@ function Index() {
 
   return (
     <div className="min-h-screen bg-[#101010] text-white">
-      <div className="max-w-4xl mx-auto px-4 pt-6">
-  <iframe
-    src="https://lightricks-ltx-video-distilled.hf.space"
-    
-    frameBorder="0"
-    width="100%"
-    height="850"
-    className="rounded-2xl border border-amber-500"
-  />
+      <Generator
+  code={code}
+  onLock={() => setShowLock(true)}
+/>
+      
 </div>
       
       <section className="max-w-2xl mx-auto px-4 py-12 space-y-10 text-sm text-zinc-300">
