@@ -23,7 +23,7 @@ const STRIPE_PLANS = [
     title: "Pack Loko (5 vídeos)",
     price: "8,50 €",
     subtitle: "5 vídeos + Avatar IA + 4K",
-    url: "https://buy.stripe.com/14A28qbeZ3wpeGB5CcAg09",
+   url: "https://buy.stripe.com/14A28qbEZ3wpeGB5CceAg09",
     
     popular: true,
   },
@@ -39,7 +39,7 @@ const STRIPE_PLANS = [
     title: "Full Equip Ilimitado",
     price: "49,99 €/mes",
     subtitle: "Acceso total 4K + Avatar + prioridad",
-    url: "https://buy.stripe.com/9B6fZg5gB9UNOPL7KkEaG07",
+    url: "https://buy.stripe.com/9B6fZg5gB9UN0PL7KkeAg07",
   },
 ];
 
