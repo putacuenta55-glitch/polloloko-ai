@@ -32,7 +32,7 @@ const STRIPE_PLANS = [
     title: "Pase Mensual Pro",
     price: "24,99 €/mes",
     subtitle: "Vídeos ilimitados estándar + 60 HD",
-    url: "https://buy.stripe.com/5kQ28qbeRb7MFbupe8EaG06",
+    url: "https://buy.stripe.com/5kQ28qeRb7MFbupe8IeAg06",
   },
   {
     id: "full",
