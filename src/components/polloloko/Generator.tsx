@@ -58,7 +58,7 @@ export function Generator() {
   const [prompt, setPrompt] = useState("");
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("9:16");
   const [model] = useState<ModelId>("wan");
-  const [credits, setCredits] = useState(0);
+  const [credits, setCredits] = useState(5);
   const [isPro, setIsPro] = useState(false);
   const [style, setStyle] = useState(STYLES[0]);
   const [showExtra, setShowExtra] = useState(false);
