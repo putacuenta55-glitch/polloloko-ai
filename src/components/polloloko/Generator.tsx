@@ -313,7 +313,8 @@ export function Generator() {
 
       {openAvatar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div cl            <div className="flex items-center justify-between"><h2 className="text-base font-black text-amber-400">Configura tu Avatar IA</h2><button onClick={() => setOpenAvatar(false)}><X className="h-5 w-5 text-zinc-400" /></button></div>
+          <div className="flex w-full max-w-md flex-col gap-3 rounded-3xl border border-amber-400/50 bg-zinc-950 p-5">
+            <div className="flex items-center justify-between"><h2 className="text-base font-black text-amber-400">Configura tu Avatar IA</h2><button onClick={() => setOpenAvatar(false)}><X className="h-5 w-5 text-zinc-400" /></button></div>
             <input type="text" value={avatarName} onChange={(e) => setAvatarName(e.target.value)} placeholder="@TuNombre" className="rounded-xl border border-zinc-800 bg-zinc-900 p-2.5 text-sm text-white" />
             <input type="text" value={avatarTraits} onChange={(e) => setAvatarTraits(e.target.value)} placeholder="Tu físico" className="rounded-xl border border-zinc-800 bg-zinc-900 p-2.5 text-sm text-white" />
             <select value={avatarMood} onChange={(e) => setAvatarMood(e.target.value)} className="rounded-xl border border-zinc-800 bg-zinc-900 p-2.5 text-sm text-white">
@@ -332,12 +333,13 @@ export function Generator() {
               </label>
             </div>
             <Button type="button" onClick={() => { localStorage.setItem("polloloko:avatar_data", JSON.stringify({ name: avatarName, mood: avatarMood, traits: avatarTraits, photo: avatarPhoto })); setOpenAvatar(false); }} className="w-full rounded-xl bg-amber-400 font-bold text-zinc-950">Guardar Avatar</Button>
-          </div>
-        </div>
-      )}
+                </div>
     </div>
-  );
+  )}
+</div>
+);
 }
-assName="flex w-full max-w-md flex-col gap-3 rounded-3xl border border-amber-400/50 bg-zinc-950 p-5">
+
+
             
             
