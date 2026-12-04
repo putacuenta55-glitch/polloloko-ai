@@ -16,7 +16,7 @@ const STRIPE_PLANS = [
     title: "1 vídeo IA en HD",
     price: "1,99 €",
     subtitle: "Pago único · Sin marca de agua",
-    url: "https://buy.stripe.com/14gM00ibEZff7aql5CccAg05",
+    url: "https://buy.stripe.com/4gM00ibEZff7aql5CceAg05",
   },
   {
     id: "pack_loko",
