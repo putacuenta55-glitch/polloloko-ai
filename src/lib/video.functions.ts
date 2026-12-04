@@ -18,8 +18,7 @@ export const verifyAccess = createServerFn({ method: "POST" })
 type Locked = { error: string; locked: true };
 const LOCKED: Locked = { error: "Código de acceso caducado.", locked: true };
 
-const HF_BASE = "https://hf.space";
-
+const HF_BASE = "https://lightricks-ltx-video-distilled.hf.space/gradio_api/call";
 export const submitVideo = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     z
