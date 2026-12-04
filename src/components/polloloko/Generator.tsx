@@ -81,7 +81,7 @@ export function Generator() {
   const timerRef = useRef<number | null>(null);
     useEffect(() => {
     try {
-      let c = Number(localStorage.getItem("polloloko:credits") || "0");
+      let c = Number(localStorage.getItem("polloloko:credits") || "5");
       let p = localStorage.getItem("polloloko:pro") === "true";
       const params = new URLSearchParams(window.location.search);
       if (params.get("pagado") === "true") {
