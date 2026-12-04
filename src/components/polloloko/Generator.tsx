@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { ASPECT_RATIOS, PROMPT_MAX, type AspectRatio } from "@/lib/fal-models";
 import { cn } from "@/lib/utils";
 
-const FORMSPREE_ENDPOINT = "https://formspree.io";
+const FORMSPREE_ENDPOINT = "https://formspree.io/f/xrpkzjqj";
+
 
 const DEMO_VIDEO_URL = "/VID_20261126_193439.mp4";
 
@@ -15,14 +16,14 @@ const STRIPE_PLANS = [
     title: "1 vídeo IA en HD",
     price: "1,99 €",
     subtitle: "Pago único · Sin marca de agua",
-    url: "https://stripe.com",
+    url: "https://buy.stripe.com/4gM00ibEzFf7aq15CcEag05",
   },
   {
     id: "pack_loko",
     title: "Pack Loko (5 vídeos)",
     price: "8,50 €",
     subtitle: "5 vídeos + Avatar IA + 4K",
-    url: "https://stripe.com",
+    url: "https://buy.stripe.com/14A28qbEZ3wpeGB5ccEag09",
     popular: true,
   },
   {
@@ -30,14 +31,14 @@ const STRIPE_PLANS = [
     title: "Pase Mensual Pro",
     price: "24,99 €/mes",
     subtitle: "Vídeos ilimitados estándar + 60 HD",
-    url: "https://stripe.com",
+    url: "https://buy.stripe.com/5kQ28qebRb7MfBupa8Eag06",
   },
   {
     id: "full",
     title: "Full Equip Ilimitado",
     price: "49,99 €/mes",
     subtitle: "Acceso total 4K + Avatar + prioridad",
-    url: "https://stripe.com",
+    url: "https://buy.stripe.com/9B6fZg5gB9UN0PL7kkEag07",
   },
 ];
 
