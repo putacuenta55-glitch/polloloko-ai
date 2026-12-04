@@ -6,7 +6,6 @@ import { ASPECT_RATIOS, PROMPT_MAX, type AspectRatio } from "@/lib/fal-models";
 import { cn } from "@/lib/utils";
 
 const TU_EMAIL = "pollitoolot2@gmail.com";
-
 const DEMO_VIDEO_URL = "/VID_20261126_193439.mp4";
 const STRIPE_PLANS = [
   {
