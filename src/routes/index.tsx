@@ -45,8 +45,7 @@ function Index() {
   code={code}
   onLock={() => setShowLock(true)}
 />
-      
-</div>
+    
       
       <section className="max-w-2xl mx-auto px-4 py-12 space-y-10 text-sm text-zinc-300">
         
