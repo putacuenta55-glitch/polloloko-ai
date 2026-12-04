@@ -387,10 +387,135 @@ export function Generator() {
           </div>
         </section>
       </div>
-
       <section className="rounded-3xl border border-amber-500/20 bg-zinc-950 px-5 py-3.5">
         <button type="button" onClick={() => setShowExtra(!showExtra)} className="flex w-full items-center justify-between font-mono text-xs font-bold uppercase text-amber-400">
           <span>3. Estilo Visual y Modo Polloloko (Opcional)</span>
           <ChevronDown className={cn("h-4 w-4 transition-transform", showExtra && "rotate-180")} />
         </button>
-        
+        {showExtra && (
+          <div className="mt-3 flex flex-col gap-3 border-t border-zinc-800 pt-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {STYLES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setStyle(s)}
+                  className={cn("rounded-xl border py-2 text-xs font-semibold", style.id === s.id ? "border-amber-400 bg-amber-400/20 text-amber-300" : "border-zinc-800 bg-zinc-900 text-zinc-300")}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            
+                    <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setChickenCameo(!chickenCameo)}
+                className={cn("rounded-xl border px-3 py-2 text-xs font-semibold", chickenCameo ? "border-amber-400 bg-amber-400/20 text-amber-300" : "border-zinc-800 bg-zinc-900 text-zinc-300")}
+              >
+                🐔 Cameo del Pollo
+              </button>
+              <button
+                type="button"
+                onClick={() => setChaos(!chaos)}
+                className={cn("rounded-xl border px-3 py-2 text-xs font-semibold", chaos ? "border-amber-400 bg-amber-400/20 text-amber-300" : "border-zinc-800 bg-zinc-900 text-zinc-300")}
+              >
+                🔥 Locura: {chaos ? "ALTA" : "Normal"}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-3xl border border-amber-500/20 bg-zinc-950 p-5">
+        <div className="mb-3 flex justify-between">
+          <span className="font-mono text-xs font-bold uppercase text-amber-400">4. Elige tu Plan</span>
+          <span className="flex items-center gap-1 text-xs text-zinc-400">
+            <CreditCard className="h-3.5 w-3.5 text-amber-400" /> Stripe
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {STRIPE_PLANS.map((p) => (
+            <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" className={cn("relative rounded-2xl border p-4", p.popular ? "border-2 border-amber-400 bg-amber-400/10" : "border-zinc-800 bg-zinc-900")}>
+              {p.popular && <span className="absolute -top-2.5 right-3 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-zinc-950">POPULAR</span>}
+              <h3 className="text-sm font-bold text-white">{p.title}</h3>
+              <p className="my-1 text-2xl font-black text-amber-400">{p.price}</p>
+              <p className="text-xs text-zinc-400">{p.subtitle}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-3xl border border-amber-500/20 bg-zinc-950 p-5">
+        <label className="mb-2 flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-amber-400">
+          <Mail className="h-4 w-4" /> 5. ¿Dónde te enviamos tu vídeo terminado?
+        </label>
+        <input
+          type="text"
+          value={clientContact}
+          onChange={(e) => setClientContact(e.target.value)}
+          placeholder="Escribe tu Email o número de WhatsApp..."
+          className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 p-3 text-sm text-white focus:border-amber-400 focus:outline-none"
+        />
+      </section>
+
+      {error && <div className="rounded-2xl border border-red-500/40 bg-red-950/60 p-3 text-center text-xs text-red-200">{error}</div>}
+
+      <Button type="button" onClick={generate} disabled={phase === "submitting"} className="w-full rounded-2xl bg-amber-400 py-6 text-base font-black uppercase text-zinc-950 shadow-xl hover:bg-amber-300">
+        <Sparkles className="mr-2 h-5 w-5" />
+        {phase === "submitting" ? "Enviando pedido..." : isPro || credits > 0 ? "Solicitar Vídeo IA en HD" : "Elige un Plan Arriba para Generar"}
+      </Button>
+
+      {openAvatar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <div className="flex w-full max-w-md flex-col gap-3 rounded-3xl border border-amber-400/50 bg-zinc-950 p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-black text-amber-400">Configura tu Avatar IA</h2>
+              <button type="button" onClick={() => setOpenAvatar(false)}>
+                <X className="h-5 w-5 text-zinc-400" />
+              </button>
+            </div>
+            <input
+              type="text"
+              value={avatarName}
+              onChange={(e) => setAvatarName(e.target.value)}
+              placeholder="@TuNombre"
+              className="rounded-xl border border-zinc-800 bg-zinc-900 p-2.5 text-sm text-white"
+            />
+            <input
+              type="text"
+              value={avatarTraits}
+              onChange={(e) => setAvatarTraits(e.target.value)}
+              placeholder="Descripción física (ej: chico joven con gafas y chaqueta)"
+              className="rounded-xl border border-zinc-800 bg-zinc-900 p-2.5 text-sm text-white"
+            />
+            <input
+              type="text"
+              value={avatarMood}
+              onChange={(e) => setAvatarMood(e.target.value)}
+              placeholder="Actitud (ej: Divertido y enérgico)"
+              className="rounded-xl border border-zinc-800 bg-zinc-900 p-2.5 text-sm text-white"
+            />
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-amber-500/40 bg-zinc-900 py-2.5 text-xs text-zinc-200">
+              <ImagePlus className="h-4 w-4 text-amber-400" />
+              {avatarPhoto ? "Cambiar foto del avatar" : "Subir foto de referencia"}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  if (f) setAvatarPhoto(await toDataUrl(f));
+                }}
+              />
+            </label>
+            <Button type="button" onClick={saveAvatar} className="mt-1 rounded-xl bg-amber-400 font-bold text-zinc-950 hover:bg-amber-300">
+              Guardar Avatar
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
