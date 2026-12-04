@@ -9,11 +9,6 @@ const FORMSPREE_ENDPOINT = "https://formspree.io";
 
 const DEMO_VIDEO_URL = "/VID_20261126_193439.mp4";
 
-// Reemplaza cada URL con los Payment Links reales creados en tu panel de Stripe
-// Recuerda configurar en Stripe la redirección tras el pago:
-// - 1 vídeo: https://tuweb.com
-// - Pack 5: https://tuweb.com
-// - Pro / Full: https://tuweb.com
 const STRIPE_PLANS = [
   {
     id: "single",
@@ -97,8 +92,7 @@ export function Generator() {
   const [isDemo, setIsDemo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
-
-  useEffect(() => {
+    useEffect(() => {
     try {
       let c = Number(localStorage.getItem("polloloko:credits") || "0");
       let p = localStorage.getItem("polloloko:pro") === "true";
@@ -217,8 +211,7 @@ export function Generator() {
       setError("Hubo un problema al enviar tu pedido. No se ha gastado tu crédito, inténtalo de nuevo.");
     }
   };
-
-  return (
+    return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 text-foreground">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-amber-500/25 bg-zinc-950 px-5 py-4 shadow-xl">
         <div className="flex items-center gap-3">
@@ -248,4 +241,155 @@ export function Generator() {
                 <span className="flex items-center gap-1.5 text-xs font-bold uppercase text-amber-400">
                   <CheckCircle2 className="h-4 w-4" /> Vista Previa Gratuita
                 </span>
-      
+                <Button variant="ghost" size="sm" onClick={() => { setPhase("idle"); setVideoUrl(null); }} className="text-xs text-zinc-400">
+                  <RotateCcw className="mr-1 h-3.5 w-3.5" /> Nuevo
+                </Button>
+              </div>
+              <video src={videoUrl} controls autoPlay loop playsInline className="mx-auto max-h-[400px] w-full rounded-2xl bg-black" />
+              <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-center text-xs text-amber-200">
+                Demo gratuita. Para generar tu vídeo personalizado en HD sin marca de agua, elige un plan abajo desde <strong>1,99 €</strong>.
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3 py-6 text-center">
+              <CheckCircle2 className="h-12 w-12 text-emerald-400" />
+              <h2 className="text-lg font-black text-white">¡Pedido de Vídeo Recibido!</h2>
+              <p className="max-w-md text-xs text-zinc-300">
+                Estamos creando tu vídeo con IA en alta definición. Te lo enviaremos a <strong>{clientContact}</strong> en menos de 2 horas.
+              </p>
+              <Button variant="ghost" size="sm" onClick={() => setPhase("idle")} className="mt-2 text-xs text-amber-400">
+                <RotateCcw className="mr-1 h-3.5 w-3.5" /> Hacer otro pedido
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <section className="flex flex-col justify-between gap-3 rounded-3xl border border-amber-500/20 bg-zinc-950 p-5">
+          <div className="flex flex-col gap-3">
+            <div className="flex justify-between font-mono text-xs font-bold uppercase text-amber-400">
+              <span>1. Describe tu vídeo</span>
+              <span className="text-zinc-500">{prompt.length}/{PROMPT_MAX}</span>
+            </div>
+            <textarea
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              maxLength={PROMPT_MAX}
+              rows={4}
+              placeholder={`Ej: ${avatarName} bailando bajo luces de neón...`}
+              className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 p-3 text-sm text-white focus:border-amber-400 focus:outline-none"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-amber-500/35 bg-zinc-900 py-2.5 text-xs font-semibold text-zinc-200">
+                <ImagePlus className="h-4 w-4 text-amber-400" /> {imgName ? "Cambiar foto" : "Subir foto"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) {
+                      setImgFile(f);
+                      setImgName(f.name);
+                    }
+                  }}
+                />
+              </label>
+              <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-amber-500/35 bg-zinc-900 py-2.5 text-xs font-semibold text-zinc-200">
+                <Mic className="h-4 w-4 text-amber-400" /> {audName ? "Cambiar audio" : "Audio / Voz"}
+                <input
+                  type="file"
+                  accept="audio/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) {
+                      setAudFile(f);
+                      setAudName(f.name);
+                    }
+                  }}
+                />
+              </label>
+            </div>
+            {(imgName || audName) && (
+              <div className="flex flex-wrap gap-2 text-xs text-amber-300">
+                {imgName && (
+                  <span className="flex items-center gap-1 rounded bg-amber-400/15 px-2 py-1">
+                    📷 {imgName.slice(0, 15)}
+                    <button type="button" onClick={() => { setImgFile(null); setImgName(null); }}>
+                      <Trash2 className="h-3 w-3 text-red-400" />
+                    </button>
+                  </span>
+                )}
+                {audName && (
+                  <span className="flex items-center gap-1 rounded bg-amber-400/15 px-2 py-1">
+                    🎵 {audName.slice(0, 15)}
+                    <button type="button" onClick={() => { setAudFile(null); setAudName(null); }}>
+                      <Trash2 className="h-3 w-3 text-red-400" />
+                    </button>
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {TEMPLATES.map((t) => (
+              <button key={t.label} type="button" onClick={() => setPrompt(t.prompt)} className="rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-300 hover:border-amber-400">
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="flex flex-col justify-between gap-3 rounded-3xl border border-amber-500/20 bg-zinc-950 p-5">
+          <div className="flex flex-col gap-3">
+            <span className="font-mono text-xs font-bold uppercase text-amber-400">2. Tu Avatar IA y Formato</span>
+            <div className="flex items-center justify-between rounded-2xl border border-amber-400/30 bg-zinc-900 p-3">
+              <div className="flex items-center gap-2.5">
+                {avatarPhoto ? (
+                  <img src={avatarPhoto} alt={avatarName} className="h-10 w-10 rounded-full object-cover ring-2 ring-amber-400" />
+                ) : (
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-400/20 font-bold text-amber-400">@</div>
+                )}
+                <div>
+                  <p className="text-sm font-bold text-amber-300">{avatarName}</p>
+                  <p className="text-[11px] text-zinc-400">{avatarMood}</p>
+                </div>
+              </div>
+              <Button type="button" size="sm" onClick={() => setOpenAvatar(true)} className="rounded-xl bg-amber-400 text-xs font-bold text-zinc-950">
+                <UserPlus className="mr-1 h-3.5 w-3.5" /> Editar
+              </Button>
+            </div>
+            <button
+              type="button"
+              onClick={() => !prompt.includes(avatarName) && setPrompt(`${avatarName} ${prompt}`.trim())}
+              className="w-full rounded-xl border border-amber-400/30 bg-amber-400/10 py-2 text-xs font-semibold text-amber-300"
+            >
+              ✨ Usar {avatarName} en el vídeo
+            </button>
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-xs text-zinc-400">Formato</span>
+            <div className="grid grid-cols-3 gap-2">
+              {ASPECT_RATIOS.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setAspectRatio(r)}
+                  className={cn("rounded-xl border py-2 text-xs font-bold", aspectRatio === r ? "border-amber-400 bg-amber-400/20 text-amber-300" : "border-zinc-800 bg-zinc-900 text-zinc-400")}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section className="rounded-3xl border border-amber-500/20 bg-zinc-950 px-5 py-3.5">
+        <button type="button" onClick={() => setShowExtra(!showExtra)} className="flex w-full items-center justify-between font-mono text-xs font-bold uppercase text-amber-400">
+          <span>3. Estilo Visual y Modo Polloloko (Opcional)</span>
+          <ChevronDown className={cn("h-4 w-4 transition-transform", showExtra && "rotate-180")} />
+        </button>
+        
