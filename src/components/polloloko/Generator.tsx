@@ -16,14 +16,15 @@ const STRIPE_PLANS = [
     title: "1 vídeo IA en HD",
     price: "1,99 €",
     subtitle: "Pago único · Sin marca de agua",
-    url: "https://buy.stripe.com/4gM00ibEzFf7aq15CcEag05",
+    url: "https://buy.stripe.com/14gM00ibEZff7aql5CccAg05",
   },
   {
     id: "pack_loko",
     title: "Pack Loko (5 vídeos)",
     price: "8,50 €",
     subtitle: "5 vídeos + Avatar IA + 4K",
-    url: "https://buy.stripe.com/14A28qbEZ3wpeGB5ccEag09",
+    url: "https://buy.stripe.com/14A28qbeZ3wpeGB5CcAg09",
+    
     popular: true,
   },
   {
@@ -31,17 +32,18 @@ const STRIPE_PLANS = [
     title: "Pase Mensual Pro",
     price: "24,99 €/mes",
     subtitle: "Vídeos ilimitados estándar + 60 HD",
-    url: "https://buy.stripe.com/5kQ28qebRb7MfBupa8Eag06",
+    url: "https://buy.stripe.com/5kQ28qbeRb7MFbupe8EaG06",
   },
   {
     id: "full",
     title: "Full Equip Ilimitado",
     price: "49,99 €/mes",
     subtitle: "Acceso total 4K + Avatar + prioridad",
-    url: "https://buy.stripe.com/9B6fZg5gB9UN0PL7kkEag07",
+    url: "https://buy.stripe.com/9B6fZg5gB9UNOPL7KkEaG07",
   },
 ];
 
+    
 const TEMPLATES = [
   { label: "🕺 Baile viral", prompt: "Bailando reggaetón con gafas de sol bajo luces de neón, cámara fluida" },
   { label: "🐔 Mascota ejecutiva", prompt: "Vestido con traje de ejecutivo dando una charla motivacional en oficina moderna" },
