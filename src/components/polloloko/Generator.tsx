@@ -228,8 +228,7 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
       setPhase("error");
       
   setError(e instanceof Error ? e.message : String(e));
-    }
-    
+      }
 
   };
     return (
