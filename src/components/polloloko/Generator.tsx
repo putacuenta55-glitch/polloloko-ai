@@ -204,7 +204,7 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
         }),
       });
       if (!callRes.ok) throw new Error("El generador gratuito está ocupado ahora mismo.");
-      const { event_id } = (await callRes.json()) as { event_id: string };
+      const { event_id } = (await callRes.json() as { event_id: string };
 
       const streamRes = await fetch(`https://${WAN_SPACE_HOST}/gradio_api/call${WAN_ENDPOINT}/${event_id}`);
       const streamText = await streamRes.text();
