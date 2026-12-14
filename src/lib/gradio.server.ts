@@ -13,6 +13,7 @@ export async function requestWanVideo(inputImage: File, prompt: string): Promise
   const result = await client.predict<unknown>(WAN_ENDPOINT, {
     ...buildWanVideoInput(inputImage, prompt),
     input_image: handle_file(inputImage),
+    last_image: null,
   });
   const videoUrl = extractVideoUrl(result.data);
 
@@ -20,12 +21,11 @@ export async function requestWanVideo(inputImage: File, prompt: string): Promise
     throw new Error("El Space no devolvió una URL MP4 válida.");
   }
 
-  // A completed prediction can still reference an inaccessible Space output.
-  // Do not report success (or consume the visitor's credit) until it is readable.
   const videoResponse = await fetch(videoUrl);
   await videoResponse.body?.cancel();
   if (!videoResponse.ok) {
     throw new Error(`El Space no permite descargar el MP4 generado (${videoResponse.status}).`);
   }
+
   return videoUrl;
 }
