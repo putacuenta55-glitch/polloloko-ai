@@ -162,7 +162,6 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
     if (prompt.trim().length < 3) {
       setError("Escribe una descripción de al menos 3 caracteres.");
       return;
-      const generate = async () => {
     if (!isPro && credits <= 0) {
       setError("Elige uno de los planes de Stripe abajo para activar tu cuenta.");
       return;
