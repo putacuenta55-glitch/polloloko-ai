@@ -1,16 +1,18 @@
-export const WAN_SPACE = "zerogpu-aoti/wan2-2-fp8da-aoti-faster";
+export const WAN_SPACE = "multimodalart/wan2-1-fast";
 export const WAN_ENDPOINT = "/generate_video";
-export const WAN_SPACE_HOST = "zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space";
+export const WAN_SPACE_HOST = "multimodalart-wan2-1-fast.hf.space";
 
 export const WAN_VIDEO_SETTINGS = {
-  steps: 6,
+  height: 512,
+  width: 896,
   negative_prompt: "low quality, blurry, static",
-  duration_seconds: 3.5,
+  duration_seconds: 3.4,
   guidance_scale: 1,
-  guidance_scale_2: 1,
+  steps: 4,
   seed: 42,
   randomize_seed: true,
 } as const;
+
 
 export function buildWanVideoInput(inputImage: File, prompt: string) {
   return {
