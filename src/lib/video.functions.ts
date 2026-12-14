@@ -49,7 +49,8 @@ export const generateWanVideo = createServerFn({ method: "POST" })
       console.error("Error generating video with Hugging Face", error);
       return {
         ok: false,
-        error: "El generador está ocupado o no ha podido crear el vídeo. No se ha gastado tu crédito; inténtalo de nuevo en unos minutos.",
+              error: error instanceof Error ? error.message : String(error),
+        
       };
     }
   });
