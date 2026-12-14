@@ -19,5 +19,13 @@ export async function requestWanVideo(inputImage: File, prompt: string): Promise
   if (!videoUrl || !isGradioVideoUrl(videoUrl)) {
     throw new Error("El Space no devolvió una URL MP4 válida.");
   }
+
+  // A completed prediction can still reference an inaccessible Space output.
+  // Do not report success (or consume the visitor's credit) until it is readable.
+  const videoResponse = await fetch(videoUrl);
+  await videoResponse.body?.cancel();
+  if (!videoResponse.ok) {
+    throw new Error(`El Space no permite descargar el MP4 generado (${videoResponse.status}).`);
+  }
   return videoUrl;
 }

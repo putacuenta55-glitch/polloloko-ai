@@ -31,7 +31,7 @@ use the editor.
 
 ## Project rules
 
-- fal.ai calls go through server functions in `src/lib/video.functions.ts` using the visitor's own key per request; the key is never stored server-side (users pay for their own generations).
+- Video generation goes through `src/lib/video.functions.ts` and the server-only Gradio helper, keeping the public Hugging Face Space integration out of presentation code.
 - The access code is checked only on the server (`src/lib/access.server.ts`, env `ACCESS_CODE` with a fallback) and re-checked on every generation call, so the lock screen is not just cosmetic.
-- MP4 downloads stream through `/api/download`, restricted to `*.fal.media`, because cross-origin links ignore the `download` attribute.
+- MP4 downloads stream through `/api/download`, restricted to approved fal.media URLs or MP4 URLs on the configured Hugging Face Space host, because cross-origin links ignore the `download` attribute.
 - The app is installable via `public/manifest.json` + icons only (no service worker, no offline cache); the "Instalar App" button uses `beforeinstallprompt` on Android and shows manual steps on iPhone, because a service worker would risk stale caches and offline was not requested.
