@@ -209,7 +209,8 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
       requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch {
       setPhase("error");
-      setError("No se pudo conectar con el generador. No se ha gastado tu crédito; inténtalo de nuevo.");
+      setError("No se pudo conectar con el generador. No se ha gastado ...");
+      
     }
   };
     return (
