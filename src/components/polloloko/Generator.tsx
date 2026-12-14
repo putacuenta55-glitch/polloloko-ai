@@ -162,14 +162,14 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
     if (prompt.trim().length < 3) {
       setError("Escribe una descripción de al menos 3 caracteres.");
       return;
-    }
+      const generate = async () => {
     if (!isPro && credits <= 0) {
-      setError("Elige uno de los planes de Stripe abajo para activar tu generación en HD (o pulsa 'Probar Demo Gratis').");
+      setError("Elige uno de los planes de Stripe abajo para activar tu cuenta.");
       return;
     }
 
     const usesAvatar = prompt.toLowerCase().includes(avatarName.toLowerCase());
-    const fullPrompt = `${usesAvatar ? `Protagonizado por ${avatarTraits}, actitud ${avatarMood.toLowerCase()}. ` : ""}${prompt.trim()}. ${style.suffix}.${chaos ? " Energía explosiva y giro cómico inesperado." : ""}${chickenCameo ? " Con cameo divertido de un pollo loco con gafas de sol." : ""}`.slice(0, PROMPT_MAX);
+    const fullPrompt = `${usesAvatar ? `Protagonizado por ${avatarTraits}. ` : ""}${prompt}. ${selectedStyle.suffix}`.trim();
 
     setPhase("submitting");
     setVideoUrl(null);
@@ -180,19 +180,21 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
       let inputImage = imgFile;
       if (!inputImage) {
         const response = await fetch(avatarPhoto || mascot);
-        if (!response.ok) throw new Error("No se pudo cargar la imagen por defecto");
+        if (!response.ok) throw new Error("No se pudo cargar la imagen.");
         const blob = await response.blob();
         inputImage = new File([blob], "Carlos_Loko.webp", {
           type: blob.type || "image/webp",
         });
-                  const uploadForm = new FormData();
+      }
+
+      const uploadForm = new FormData();
       uploadForm.append("files", inputImage);
       const upRes = await fetch(`https://${WAN_SPACE_HOST}/gradio_api/upload`, {
         method: "POST",
         body: uploadForm,
       });
       if (!upRes.ok) throw new Error("Error subiendo la imagen al generador.");
-      const [uploadedPath] = (await upRes.json()) as string[];
+      const [uploadedPath] = await upRes.json();
 
       const fileObj = { path: uploadedPath, meta: { _type: "gradio.FileData" } };
       const callRes = await fetch(`https://${WAN_SPACE_HOST}/gradio_api/call${WAN_ENDPOINT}`, {
@@ -203,8 +205,7 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
         }),
       });
       if (!callRes.ok) throw new Error("El generador gratuito está ocupado ahora mismo.");
-            const { event_id } = await callRes.json();
-    
+      const { event_id } = await callRes.json();
 
       const streamRes = await fetch(`https://${WAN_SPACE_HOST}/gradio_api/call${WAN_ENDPOINT}/${event_id}`);
       const streamText = await streamRes.text();
@@ -222,15 +223,12 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
 
       setVideoUrl(url);
       setPhase("done");
-      
-        
-      }catch (e) {
+    } catch (e) {
       setPhase("error");
-      
-  setError(e instanceof Error ? e.message : String(e));
-      }
-
+      setError(e instanceof Error ? e.message : String(e));
+    }
   };
+      
     return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 text-foreground">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-amber-500/25 bg-zinc-950 px-5 py-4 shadow-xl">
