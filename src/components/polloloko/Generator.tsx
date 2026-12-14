@@ -4,7 +4,9 @@ import { CheckCircle2, ChevronDown, CreditCard, Download, ImagePlus, Loader2, Pl
 import mascot from "@/assets/polloloko-mascot.webp";
 import { Button } from "@/components/ui/button";
 import { PROMPT_MAX } from "@/lib/fal-models";
-import { generateWanVideo } from "@/lib/video.functions";
+import { Client } from "@gradio/client";
+import { buildWanVideoInput, extractVideoUrl, WAN_ENDPOINT, WAN_SPACE } from "@/lib/gradio";
+
 import { cn } from "@/lib/utils";
 
 
