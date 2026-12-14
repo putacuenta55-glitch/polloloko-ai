@@ -7,7 +7,6 @@ import { PROMPT_MAX } from "@/lib/fal-models";
 import { extractVideoUrl, WAN_ENDPOINT, WAN_SPACE_HOST } from "@/lib/gradio";
 
 
-
 import { cn } from "@/lib/utils";
 
 
