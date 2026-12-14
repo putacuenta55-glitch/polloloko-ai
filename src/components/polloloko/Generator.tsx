@@ -186,34 +186,29 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
           type: blob.type || "image/webp",
         });
       }
+  const client = await Client.connect(WAN_SPACE);
+  const result = await client.predict(WAN_ENDPOINT, {
+    ...buildWanVideoInput(inputImage, fullPrompt),
+    last_image: null,
+  });
+  const url = extractVideoUrl(result.data);
+  if (!url) throw new Error("No se recibió vídeo del servidor.");
 
-      const formData = new FormData();
-      formData.append("code", code);
-      formData.append("input_image", inputImage);
-      formData.append("prompt", fullPrompt);
+  if (!isPro && credits > 0) {
+    const next = credits - 1;
+    setCredits(next);
+    localStorage.setItem("polloloko:credits", String(next));
+  }
 
-      const result = await runGeneration({ data: formData });
-      if (!result.ok) {
-        setPhase("error");
-        setError(result.error);
-        if (result.locked) onLock();
-        return;
-      }
-
-      if (!isPro && credits > 0) {
-        const next = credits - 1;
-        setCredits(next);
-        localStorage.setItem("polloloko:credits", String(next));
-      }
-
-      setVideoUrl(result.videoUrl);
-      setPhase("done");
-      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    } catch {
-      setPhase("error");
-      setError("No se pudo conectar con el generador. No se ha gastado ...");
-      
+  setVideoUrl(url);
+  setPhase("done");
+  requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+} catch (e) {
+  setPhase("error");
+  setError(e instanceof Error ? e.message : String(e));
     }
+    
+
   };
     return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 text-foreground">
