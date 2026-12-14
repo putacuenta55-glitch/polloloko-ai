@@ -95,7 +95,7 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
   const resultRef = useRef<HTMLElement | null>(null);
     useEffect(() => {
     try {
-      let c = Number(localStorage.getItem("polloloko:credits") || "0");
+      let c = Number(localStorage.getItem("polloloko:credits") ?? "1");
       let p = localStorage.getItem("polloloko:pro") === "true";
       const params = new URLSearchParams(window.location.search);
 
