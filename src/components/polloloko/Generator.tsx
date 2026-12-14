@@ -224,6 +224,8 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
       setPhase("done");
       requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
         
+          } catch (e) {
+      setPhase("error");
       
   setError(e instanceof Error ? e.message : String(e));
     }
