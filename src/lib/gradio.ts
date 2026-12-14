@@ -28,7 +28,7 @@ export function buildWanVideoInput(inputImage: File, prompt: string) {
     ...WAN_VIDEO_SETTINGS,
   };
 }
-on fileUrl(value: unknown): string | null {
+function fileUrl(value: unknown): string | null {
   if (!value || typeof value !== "object") return null;
   const candidate = value as { url?: unknown; video?: unknown };
   if (typeof candidate.url === "string") return candidate.url;
