@@ -57,16 +57,16 @@ export function buildModelInput(
   };
 
   if (model === "luma") {
-    base.duration = `${VIDEO_SECONDS}s`;
+    base["duration"] = `${VIDEO_SECONDS}s`;
   } else {
-    base.duration = VIDEO_SECONDS;
+    base["duration"] = VIDEO_SECONDS;
   }
 
   if (imageDataUrl) {
-    base.image_url = imageDataUrl;
+    base["image_url"] = imageDataUrl;
   }
   if (audioDataUrl && VIDEO_MODELS[model].supportsAudio) {
-    base.audio_url = audioDataUrl;
+    base["audio_url"] = audioDataUrl;
   }
 
   return base;

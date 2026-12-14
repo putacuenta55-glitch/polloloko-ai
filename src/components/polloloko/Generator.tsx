@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, ChevronDown, CreditCard, ImagePlus, Loader2, Mail, Mic, PlayCircle, RotateCcw, Sparkles, Trash2, UserPlus, X } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { CheckCircle2, ChevronDown, CreditCard, Download, ImagePlus, Loader2, PlayCircle, RotateCcw, Sparkles, Trash2, UserPlus, X } from "lucide-react";
 import mascot from "@/assets/polloloko-mascot.webp";
 import { Button } from "@/components/ui/button";
-import { ASPECT_RATIOS, PROMPT_MAX, type AspectRatio } from "@/lib/fal-models";
+import { PROMPT_MAX } from "@/lib/fal-models";
+import { generateWanVideo } from "@/lib/video.functions";
 import { cn } from "@/lib/utils";
-
-const FORMSPREE_ENDPOINT = "https://formspree.io/f/xrpkzjqj";
 
 
 const DEMO_VIDEO_URL = "/VID_20261126_193439.mp4";
@@ -68,13 +68,12 @@ const toDataUrl = (f: File): Promise<string> =>
     r.readAsDataURL(f);
   });
 
-export function Generator() {
+export function Generator({ code, onLock }: { code: string; onLock: () => void }) {
+  const runGeneration = useServerFn(generateWanVideo);
   const [prompt, setPrompt] = useState("");
-  const [clientContact, setClientContact] = useState("");
-  const [aspectRatio, setAspectRatio] = useState<AspectRatio>("9:16");
   const [credits, setCredits] = useState(0);
   const [isPro, setIsPro] = useState(false);
-  const [style, setStyle] = useState(STYLES[0]);
+  const [style, setStyle] = useState(STYLES[0]!);
   const [showExtra, setShowExtra] = useState(false);
   const [chickenCameo, setChickenCameo] = useState(false);
   const [chaos, setChaos] = useState(false);
@@ -87,14 +86,13 @@ export function Generator() {
 
   const [imgFile, setImgFile] = useState<File | null>(null);
   const [imgName, setImgName] = useState<string | null>(null);
-  const [audFile, setAudFile] = useState<File | null>(null);
-  const [audName, setAudName] = useState<string | null>(null);
 
   const [phase, setPhase] = useState<Phase>("idle");
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [isDemo, setIsDemo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
+  const resultRef = useRef<HTMLElement | null>(null);
     useEffect(() => {
     try {
       let c = Number(localStorage.getItem("polloloko:credits") || "0");
@@ -159,16 +157,12 @@ export function Generator() {
   };
 
   const generate = async () => {
-    if (!prompt.trim() && !imgFile && !avatarPhoto) {
-      setError("Escribe una descripción, sube una foto o activa tu avatar.");
+    if (prompt.trim().length < 3) {
+      setError("Escribe una descripción de al menos 3 caracteres.");
       return;
     }
     if (!isPro && credits <= 0) {
       setError("Elige uno de los planes de Stripe abajo para activar tu generación en HD (o pulsa 'Probar Demo Gratis').");
-      return;
-    }
-    if (!clientContact.trim()) {
-      setError("Escribe tu Email o WhatsApp para enviarte el vídeo terminado.");
       return;
     }
 
@@ -176,30 +170,32 @@ export function Generator() {
     const fullPrompt = `${usesAvatar ? `Protagonizado por ${avatarTraits}, actitud ${avatarMood.toLowerCase()}. ` : ""}${prompt.trim()}. ${style.suffix}.${chaos ? " Energía explosiva y giro cómico inesperado." : ""}${chickenCameo ? " Con cameo divertido de un pollo loco con gafas de sol." : ""}`.slice(0, PROMPT_MAX);
 
     setPhase("submitting");
+    setVideoUrl(null);
     setError(null);
     setIsDemo(false);
 
     try {
+      let inputImage = imgFile;
+      if (!inputImage) {
+        const response = await fetch(avatarPhoto || mascot);
+        if (!response.ok) throw new Error("No se pudo cargar la imagen por defecto");
+        const blob = await response.blob();
+        inputImage = new File([blob], "Carlos_Loko.webp", {
+          type: blob.type || "image/webp",
+        });
+      }
+
       const formData = new FormData();
-      formData.append("cliente_contacto", clientContact);
-      formData.append("plan", isPro ? "PRO / Ilimitado" : "Crédito Pagado");
-      formData.append("formato", aspectRatio);
-      formData.append("estilo", style.label);
-      formData.append("prompt_completo", fullPrompt);
+      formData.append("code", code);
+      formData.append("input_image", inputImage);
+      formData.append("prompt", fullPrompt);
 
-      if (imgFile) formData.append("foto_adjunta", imgFile);
-      if (audFile) formData.append("audio_adjunto", audFile);
-
-      const response = await fetch(FORMSPREE_ENDPOINT, {
-        method: "POST",
-        body: formData,
-        headers: {
-          Accept: "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error("No se pudo enviar el pedido");
+      const result = await runGeneration({ data: formData });
+      if (!result.ok) {
+        setPhase("error");
+        setError(result.error);
+        if (result.locked) onLock();
+        return;
       }
 
       if (!isPro && credits > 0) {
@@ -208,10 +204,12 @@ export function Generator() {
         localStorage.setItem("polloloko:credits", String(next));
       }
 
+      setVideoUrl(result.videoUrl);
       setPhase("done");
+      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch {
       setPhase("error");
-      setError("Hubo un problema al enviar tu pedido. No se ha gastado tu crédito, inténtalo de nuevo.");
+      setError("No se pudo conectar con el generador. No se ha gastado tu crédito; inténtalo de nuevo.");
     }
   };
     return (
@@ -222,7 +220,7 @@ export function Generator() {
           <div>
             <h1 className="text-2xl font-black text-amber-400">polloloko</h1>
             <p className="text-xs text-zinc-400">
-              {isPro ? "✨ Plan Pro Ilimitado Activo" : credits > 0 ? `🎟️ Tienes ${credits} vídeo(s) pagado(s)` : "Texto, foto, voz y tu Avatar IA"}
+              {isPro ? "✨ Plan Pro Ilimitado Activo" : credits > 0 ? `🎟️ Tienes ${credits} vídeo(s) pagado(s)` : "Texto, foto y tu Avatar IA"}
             </p>
           </div>
         </div>
@@ -232,11 +230,19 @@ export function Generator() {
       </header>
 
       {phase !== "idle" && phase !== "error" && (
-        <section className="rounded-3xl border border-amber-400/30 bg-zinc-950 p-5 shadow-2xl">
+        <section ref={resultRef} className="rounded-3xl border border-amber-400/30 bg-zinc-950 p-5 shadow-2xl">
           {phase === "submitting" ? (
-            <div className="flex flex-col items-center gap-3 py-10 text-center">
+            <div className="flex w-full flex-col items-center gap-4 py-10 text-center">
               <Loader2 className="h-9 w-9 animate-spin text-amber-400" />
-              <p className="font-bold text-amber-300">{isDemo ? "Cargando vista previa gratuita..." : "Enviando tu pedido al estudio IA..."}</p>
+              <p className="font-bold text-amber-300">{isDemo ? "Cargando vista previa gratuita..." : "Generando tu vídeo con Wan 2.2..."}</p>
+              {!isDemo && (
+                <>
+                  <div className="h-2 w-full max-w-md overflow-hidden rounded-full bg-muted">
+                    <div className="h-full w-2/3 animate-pulse rounded-full bg-primary" />
+                  </div>
+                  <p className="text-xs text-muted-foreground">La IA está animando la imagen. Puede tardar unos minutos.</p>
+                </>
+              )}
             </div>
           ) : isDemo && videoUrl ? (
             <div className="flex flex-col gap-3">
@@ -253,18 +259,24 @@ export function Generator() {
                 Demo gratuita. Para generar tu vídeo personalizado en HD sin marca de agua, elige un plan abajo desde <strong>1,99 €</strong>.
               </div>
             </div>
-          ) : (
-            <div className="flex flex-col items-center gap-3 py-6 text-center">
-              <CheckCircle2 className="h-12 w-12 text-emerald-400" />
-              <h2 className="text-lg font-black text-white">¡Pedido de Vídeo Recibido!</h2>
-              <p className="max-w-md text-xs text-zinc-300">
-                Estamos creando tu vídeo con IA en alta definición. Te lo enviaremos a <strong>{clientContact}</strong> en menos de 2 horas.
-              </p>
-              <Button variant="ghost" size="sm" onClick={() => setPhase("idle")} className="mt-2 text-xs text-amber-400">
-                <RotateCcw className="mr-1 h-3.5 w-3.5" /> Hacer otro pedido
+          ) : videoUrl ? (
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-1.5 text-xs font-bold uppercase text-amber-400">
+                  <CheckCircle2 className="h-4 w-4" /> Tu vídeo está listo
+                </span>
+                <Button variant="ghost" size="sm" onClick={() => { setPhase("idle"); setVideoUrl(null); }} className="text-xs text-zinc-400">
+                  <RotateCcw className="mr-1 h-3.5 w-3.5" /> Crear otro
+                </Button>
+              </div>
+              <video src={videoUrl} controls autoPlay loop playsInline className="mx-auto max-h-[500px] w-full rounded-2xl bg-black" />
+              <Button asChild className="w-full rounded-xl bg-amber-400 py-5 font-black text-zinc-950 hover:bg-amber-300">
+                <a href={`/api/download?url=${encodeURIComponent(videoUrl)}&name=polloloko-wan`}>
+                  <Download className="mr-2 h-4 w-4" /> Descargar MP4
+                </a>
               </Button>
             </div>
-          )}
+          ) : null}
         </section>
       )}
 
@@ -283,56 +295,30 @@ export function Generator() {
               placeholder={`Ej: ${avatarName} bailando bajo luces de neón...`}
               className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 p-3 text-sm text-white focus:border-amber-400 focus:outline-none"
             />
-            <div className="grid grid-cols-2 gap-2">
-              <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-amber-500/35 bg-zinc-900 py-2.5 text-xs font-semibold text-zinc-200">
-                <ImagePlus className="h-4 w-4 text-amber-400" /> {imgName ? "Cambiar foto" : "Subir foto"}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) {
-                      setImgFile(f);
-                      setImgName(f.name);
-                    }
-                  }}
-                />
-              </label>
-              <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-amber-500/35 bg-zinc-900 py-2.5 text-xs font-semibold text-zinc-200">
-                <Mic className="h-4 w-4 text-amber-400" /> {audName ? "Cambiar audio" : "Audio / Voz"}
-                <input
-                  type="file"
-                  accept="audio/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) {
-                      setAudFile(f);
-                      setAudName(f.name);
-                    }
-                  }}
-                />
-              </label>
-            </div>
-            {(imgName || audName) && (
+            <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-amber-500/35 bg-zinc-900 py-2.5 text-xs font-semibold text-zinc-200">
+              <ImagePlus className="h-4 w-4 text-amber-400" /> {imgName ? "Cambiar foto" : "Subir foto"}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) {
+                    setImgFile(f);
+                    setImgName(f.name);
+                  }
+                }}
+              />
+            </label>
+            <p className="text-center text-[11px] text-muted-foreground">Si no subes una foto, se usará el avatar de @Carlos_Loko.</p>
+            {imgName && (
               <div className="flex flex-wrap gap-2 text-xs text-amber-300">
-                {imgName && (
-                  <span className="flex items-center gap-1 rounded bg-amber-400/15 px-2 py-1">
-                    📷 {imgName.slice(0, 15)}
-                    <button type="button" onClick={() => { setImgFile(null); setImgName(null); }}>
-                      <Trash2 className="h-3 w-3 text-red-400" />
-                    </button>
-                  </span>
-                )}
-                {audName && (
-                  <span className="flex items-center gap-1 rounded bg-amber-400/15 px-2 py-1">
-                    🎵 {audName.slice(0, 15)}
-                    <button type="button" onClick={() => { setAudFile(null); setAudName(null); }}>
-                      <Trash2 className="h-3 w-3 text-red-400" />
-                    </button>
-                  </span>
-                )}
+                <span className="flex items-center gap-1 rounded bg-amber-400/15 px-2 py-1">
+                  📷 {imgName.slice(0, 15)}
+                  <button type="button" aria-label="Quitar foto" onClick={() => { setImgFile(null); setImgName(null); }}>
+                    <Trash2 className="h-3 w-3 text-red-400" />
+                  </button>
+                </span>
               </div>
             )}
           </div>
@@ -347,13 +333,13 @@ export function Generator() {
 
         <section className="flex flex-col justify-between gap-3 rounded-3xl border border-amber-500/20 bg-zinc-950 p-5">
           <div className="flex flex-col gap-3">
-            <span className="font-mono text-xs font-bold uppercase text-amber-400">2. Tu Avatar IA y Formato</span>
+            <span className="font-mono text-xs font-bold uppercase text-amber-400">2. Tu Avatar IA</span>
             <div className="flex items-center justify-between rounded-2xl border border-amber-400/30 bg-zinc-900 p-3">
               <div className="flex items-center gap-2.5">
                 {avatarPhoto ? (
                   <img src={avatarPhoto} alt={avatarName} className="h-10 w-10 rounded-full object-cover ring-2 ring-amber-400" />
                 ) : (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-400/20 font-bold text-amber-400">@</div>
+                  <img src={mascot} alt={`Avatar por defecto de ${avatarName}`} className="h-10 w-10 rounded-full object-cover ring-2 ring-amber-400" />
                 )}
                 <div>
                   <p className="text-sm font-bold text-amber-300">{avatarName}</p>
@@ -372,21 +358,7 @@ export function Generator() {
               ✨ Usar {avatarName} en el vídeo
             </button>
           </div>
-          <div className="flex flex-col gap-2">
-            <span className="text-xs text-zinc-400">Formato</span>
-            <div className="grid grid-cols-3 gap-2">
-              {ASPECT_RATIOS.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setAspectRatio(r)}
-                  className={cn("rounded-xl border py-2 text-xs font-bold", aspectRatio === r ? "border-amber-400 bg-amber-400/20 text-amber-300" : "border-zinc-800 bg-zinc-900 text-zinc-400")}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
-          </div>
+          <p className="text-xs text-muted-foreground">Vídeo de 3,5 segundos generado a partir de tu imagen y descripción.</p>
         </section>
       </div>
       <section className="rounded-3xl border border-amber-500/20 bg-zinc-950 px-5 py-3.5">
@@ -448,24 +420,20 @@ export function Generator() {
         </div>
       </section>
 
-      <section className="rounded-3xl border border-amber-500/20 bg-zinc-950 p-5">
-        <label className="mb-2 flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-amber-400">
-          <Mail className="h-4 w-4" /> 5. ¿Dónde te enviamos tu vídeo terminado?
-        </label>
-        <input
-          type="text"
-          value={clientContact}
-          onChange={(e) => setClientContact(e.target.value)}
-          placeholder="Escribe tu Email o número de WhatsApp..."
-          className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 p-3 text-sm text-white focus:border-amber-400 focus:outline-none"
-        />
-      </section>
+      {error && <div role="alert" className="rounded-2xl border border-red-500/40 bg-red-950/60 p-3 text-center text-xs text-red-200">{error}</div>}
 
-      {error && <div className="rounded-2xl border border-red-500/40 bg-red-950/60 p-3 text-center text-xs text-red-200">{error}</div>}
+      {phase === "submitting" && !isDemo && (
+        <div className="space-y-2" aria-live="polite">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+            <div className="h-full w-2/3 animate-pulse rounded-full bg-primary" />
+          </div>
+          <p className="text-center text-xs text-muted-foreground">Generando el vídeo. No cierres esta página.</p>
+        </div>
+      )}
 
       <Button type="button" onClick={generate} disabled={phase === "submitting"} className="w-full rounded-2xl bg-amber-400 py-6 text-base font-black uppercase text-zinc-950 shadow-xl hover:bg-amber-300">
-        <Sparkles className="mr-2 h-5 w-5" />
-        {phase === "submitting" ? "Enviando pedido..." : isPro || credits > 0 ? "Solicitar Vídeo IA en HD" : "Elige un Plan Arriba para Generar"}
+        {phase === "submitting" ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Sparkles className="mr-2 h-5 w-5" />}
+        {phase === "submitting" ? "Generando vídeo..." : isPro || credits > 0 ? "Generar Vídeo IA" : "Elige un Plan Arriba para Generar"}
       </Button>
 
       {openAvatar && (

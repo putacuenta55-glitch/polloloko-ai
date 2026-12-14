@@ -1,15 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { isFalMediaUrl } from "@/lib/fal-models";
+import { isGradioVideoUrl } from "@/lib/gradio";
 
-// Streams a finished fal.ai video back from this site so the browser saves it as an MP4.
+// Streams an approved generated video so the browser saves it as an MP4.
 export const Route = createFileRoute("/api/download")({
   server: {
     handlers: {
       GET: async ({ request }) => {
         const params = new URL(request.url).searchParams;
         const target = params.get("url") ?? "";
-        if (!isFalMediaUrl(target)) return new Response("URL no permitida", { status: 400 });
+        if (!isFalMediaUrl(target) && !isGradioVideoUrl(target)) {
+          return new Response("URL no permitida", { status: 400 });
+        }
 
         const rawName = (params.get("name") ?? "polloloko").replace(/[^a-z0-9-_]/gi, "").slice(0, 60);
         const filename = `${rawName || "polloloko"}.mp4`;

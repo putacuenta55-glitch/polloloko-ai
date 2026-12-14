@@ -16,10 +16,10 @@ describe("access code", () => {
 
 describe("5-second videos", () => {
   it("asks Wan for 5 seconds", () => {
-    expect(buildModelInput("wan", "x", "16:9").duration).toBe(5);
+    expect(buildModelInput("wan", "x", "16:9")["duration"]).toBe(5);
   });
   it("asks Luma for 5 seconds", () => {
-    expect(buildModelInput("luma", "x", "16:9").duration).toBe("5s");
+    expect(buildModelInput("luma", "x", "16:9")["duration"]).toBe("5s");
   });
 });
 
