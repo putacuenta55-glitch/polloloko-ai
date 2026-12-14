@@ -3,7 +3,6 @@ export const WAN_ENDPOINT = "/generate_video";
 export const WAN_SPACE_HOST = "hf-asdqqq-wan2-2-i2v-v3.hf.space";
 
 export const WAN_VIDEO_SETTINGS = {
-  last_image: null,
   steps: 6,
   negative_prompt: "low quality, blurry, static, distorted",
   duration_seconds: 3.5,
@@ -18,17 +17,17 @@ export const WAN_VIDEO_SETTINGS = {
   safe_mode: true,
   lora_groups: [],
   video_component: true,
-} as const;
+
 
 export function buildWanVideoInput(inputImage: File, prompt: string) {
   return {
     input_image: inputImage,
+    last_image: inputImage,
     prompt,
     ...WAN_VIDEO_SETTINGS,
   };
 }
-
-function fileUrl(value: unknown): string | null {
+on fileUrl(value: unknown): string | null {
   if (!value || typeof value !== "object") return null;
   const candidate = value as { url?: unknown; video?: unknown };
   if (typeof candidate.url === "string") return candidate.url;
