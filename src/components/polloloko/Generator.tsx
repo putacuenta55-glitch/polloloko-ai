@@ -4,8 +4,9 @@ import { CheckCircle2, ChevronDown, CreditCard, Download, ImagePlus, Loader2, Pl
 import mascot from "@/assets/polloloko-mascot.webp";
 import { Button } from "@/components/ui/button";
 import { PROMPT_MAX } from "@/lib/fal-models";
-import { Client } from "@gradio/client";
-import { buildWanVideoInput, extractVideoUrl, WAN_ENDPOINT, WAN_SPACE } from "@/lib/gradio";
+import { extractVideoUrl, WAN_ENDPOINT, WAN_SPACE_HOST } from "@/lib/gradio";
+
+
 
 import { cn } from "@/lib/utils";
 
@@ -185,26 +186,45 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
         inputImage = new File([blob], "Carlos_Loko.webp", {
           type: blob.type || "image/webp",
         });
+                  const uploadForm = new FormData();
+      uploadForm.append("files", inputImage);
+      const upRes = await fetch(`https://${WAN_SPACE_HOST}/gradio_api/upload`, {
+        method: "POST",
+        body: uploadForm,
+      });
+      if (!upRes.ok) throw new Error("Error subiendo la imagen al generador.");
+      const [uploadedPath] = (await upRes.json()) as string[];
+
+      const fileObj = { path: uploadedPath, meta: { _type: "gradio.FileData" } };
+      const callRes = await fetch(`https://${WAN_SPACE_HOST}/gradio_api/call${WAN_ENDPOINT}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          data: [fileObj, null, fullPrompt, 6, "low quality, blurry, static, distorted", 3.5, 1, 1, 42, true, 6, "UniPCMultistep", 3, "16", true, [], true],
+        }),
+      });
+      if (!callRes.ok) throw new Error("El generador gratuito está ocupado ahora mismo.");
+      const { event_id } = (await callRes.json()) as { event_id: string };
+
+      const streamRes = await fetch(`https://${WAN_SPACE_HOST}/gradio_api/call${WAN_ENDPOINT}/${event_id}`);
+      const streamText = await streamRes.text();
+      const dataLine = streamText.split("\n").reverse().find((l) => l.startsWith("data: "));
+      if (!dataLine) throw new Error("No se recibió respuesta del generador.");
+      const parsed = JSON.parse(dataLine.slice(6));
+      const url = extractVideoUrl(parsed);
+      if (!url) throw new Error("No se recibió vídeo del servidor.");
+
+      if (!isPro && credits > 0) {
+        const next = credits - 1;
+        setCredits(next);
+        localStorage.setItem("polloloko:credits", String(next));
       }
-  const client = await Client.connect(WAN_SPACE);
-  const result = await client.predict(WAN_ENDPOINT, {
-    ...buildWanVideoInput(inputImage, fullPrompt),
-    last_image: null,
-  });
-  const url = extractVideoUrl(result.data);
-  if (!url) throw new Error("No se recibió vídeo del servidor.");
 
-  if (!isPro && credits > 0) {
-    const next = credits - 1;
-    setCredits(next);
-    localStorage.setItem("polloloko:credits", String(next));
-  }
-
-  setVideoUrl(url);
-  setPhase("done");
-  requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-} catch (e) {
-  setPhase("error");
+      setVideoUrl(url);
+      setPhase("done");
+      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        
+      
   setError(e instanceof Error ? e.message : String(e));
     }
     
