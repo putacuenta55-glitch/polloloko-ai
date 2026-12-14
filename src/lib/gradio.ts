@@ -16,7 +16,8 @@ export const WAN_VIDEO_SETTINGS = {
   frame_multiplier: "16",
   safe_mode: true,
   lora_groups: [],
-  video_component: true,
+  } as const;
+
 
 
 export function buildWanVideoInput(inputImage: File, prompt: string) {
