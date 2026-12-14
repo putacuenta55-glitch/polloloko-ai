@@ -1,18 +1,24 @@
-export const WAN_SPACE = "multimodalart/wan2-1-fast";
+export const WAN_SPACE = "hf-Asdqqq/wan2-2-i2v-v3";
 export const WAN_ENDPOINT = "/generate_video";
-export const WAN_SPACE_HOST = "multimodalart-wan2-1-fast.hf.space";
+export const WAN_SPACE_HOST = "hf-asdqqq-wan2-2-i2v-v3.hf.space";
 
 export const WAN_VIDEO_SETTINGS = {
-  height: 512,
-  width: 896,
-  negative_prompt: "low quality, blurry, static",
-  duration_seconds: 3.4,
+  last_image: null,
+  steps: 6,
+  negative_prompt: "low quality, blurry, static, distorted",
+  duration_seconds: 3.5,
   guidance_scale: 1,
-  steps: 4,
+  guidance_scale_2: 1,
   seed: 42,
   randomize_seed: true,
+  quality: 6,
+  scheduler: "UniPCMultistep",
+  flow_shift: 3,
+  frame_multiplier: "16",
+  safe_mode: true,
+  lora_groups: [],
+  video_component: true,
 } as const;
-
 
 export function buildWanVideoInput(inputImage: File, prompt: string) {
   return {
@@ -33,14 +39,15 @@ function fileUrl(value: unknown): string | null {
   return null;
 }
 
-/** Reads both response shapes returned by the Space: data[0].url and data[0].video.url. */
 export function extractVideoUrl(data: unknown): string | null {
   if (!Array.isArray(data)) return null;
-  const rawUrl = fileUrl(data[0]);
+  const rawUrl = fileUrl(data[1]) ?? fileUrl(data[0]);
   if (!rawUrl) return null;
   try {
     const url = new URL(rawUrl);
-    return url.protocol === "https:" && url.pathname.toLowerCase().includes(".mp4") ? rawUrl : null;
+    return url.protocol === "https:" && url.pathname.toLowerCase().includes(".mp4")
+      ? url.toString()
+      : null;
   } catch {
     return null;
   }
