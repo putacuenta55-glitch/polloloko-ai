@@ -223,7 +223,7 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
 
       setVideoUrl(url);
       setPhase("done");
-      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
         
           } catch (e) {
       setPhase("error");
