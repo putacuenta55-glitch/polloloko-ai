@@ -106,7 +106,11 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
 
         } catch {}
         setTrialReady(true);
-      }).catch(() => setError("No se pudo comprobar tu prueba gratuita. Recarga la página para intentarlo de nuevo."));
+    }).catch(() => {
+  const localUsed = (() => { try { return localStorage.getItem(TRIAL_STORAGE_KEY) === "true"; } catch { return false; } })();
+  setTrialState(localUsed ? "completed" : "available");
+  setTrialReady(true);
+});
 
       const saved = localStorage.getItem("polloloko:avatar_data");
       if (saved) {
