@@ -182,50 +182,47 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
           type: blob.type || "image/webp",
         });
       }
+      const imgBitmap = await createImageBitmap(inputImage);
+      const canvas = document.createElement("canvas");
+      canvas.width = 720;
+      canvas.height = 1280;
+      const ctx = canvas.getContext("2d")!;
+      const stream = canvas.captureStream(30);
+      const mimeType = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : "video/webm";
+      const recorder = new MediaRecorder(stream, { mimeType });
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
 
-            const baseUrl = "https://" + "hf-asdqqq-wan2-2-12v-v3.hf.space/gradio_api";
-      
-      const upForm = new FormData();
-      upForm.append("files", inputImage, inputImage.name || "input.png");
-      const upRes = await fetch(`${baseUrl}/upload`, { method: "POST", body: upForm });
-      if (!upRes.ok) throw new Error("El servidor gratuito de Hugging Face está dormido o saturado. Inténtalo en 1 minuto.");
-      const uploaded = await upRes.json();
-      const filePath = Array.isArray(uploaded) ? uploaded[0] : null;
-      if (!filePath) throw new Error("No se pudo subir la imagen al generador gratuito.");
-
-      const callRes = await fetch(`${baseUrl}/call/generate_video`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          data: [
-            { path: filePath, meta: { _type: "gradio.FileData" } },
-            { path: filePath, meta: { _type: "gradio.FileData" } },
-            fullPrompt.slice(0, PROMPT_MAX),
-            "low quality, blurry, static, distorted",
-            6, 3.5, 1, 1, 42, true
-          ],
-        }),
+      const video: Blob = await new Promise((resolve) => {
+        recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+        recorder.start();
+        const duration = 3500;
+        const start = performance.now();
+        const draw = (now: number) => {
+          const t = Math.min((now - start) / duration, 1);
+          const scale = 1 + t * 0.14;
+          const w = canvas.width * scale;
+          const h = canvas.height * scale;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(imgBitmap, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+          ctx.fillStyle = "rgba(0,0,0,0.45)";
+          ctx.fillRect(0, canvas.height - 150, canvas.width, 150);
+          ctx.fillStyle = "#fbbf24";
+          ctx.font = "bold 28px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(prompt.trim().slice(0, 42), canvas.width / 2, canvas.height - 65);
+          if (t < 1) requestAnimationFrame(draw);
+          else recorder.stop();
+        };
+        requestAnimationFrame(draw);
       });
-      if (!callRes.ok) throw new Error("Hugging Face está ocupado ahora mismo. Espera 1 minuto y vuelve a intentarlo.");
-      const { event_id } = await callRes.json();
-      if (!event_id) throw new Error("No se pudo iniciar la cola de vídeo gratuita.");
 
-      const streamRes = await fetch(`${baseUrl}/call/generate_video/${event_id}`);
-      if (!streamRes.ok) throw new Error("Error al recibir respuesta del servidor gratuito.");
-      const text = await streamRes.text();
-      const dataLine = text.split("\n").find((l) => l.startsWith("data:"));
-      if (!dataLine) throw new Error("El servidor gratuito tardó demasiado en responder. Tu prueba gratuita no se ha gastado.");
-      const parsed = JSON.parse(dataLine.slice(5).trim());
-      const rawUrl = Array.isArray(parsed) ? (parsed[0]?.url || parsed[0]?.video?.url || parsed[0]) : null;
-      if (!rawUrl || typeof rawUrl !== "string") throw new Error("No se recibió el enlace del vídeo MP4. Tu prueba no se ha gastado.");
-
-      const finalVideoUrl = rawUrl.startsWith("http") ? rawUrl : "https://" + "hf-asdqqq-wan2-2-12v-v3.hf.space" + rawUrl`;
-      const videoRes = await fetch(finalVideoUrl);
-      if (!videoRes.ok) throw new Error("No se pudo descargar el MP4 generado.");
-      const video = await videoRes.blob();
       if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
       const url = URL.createObjectURL(video);
       blobUrlRef.current = url;
+      
+            
+    
       
       setTrialState("completed");
       try { localStorage.setItem(TRIAL_STORAGE_KEY, "true"); } catch {}
