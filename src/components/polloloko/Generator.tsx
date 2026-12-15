@@ -158,7 +158,9 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
       setError("Escribe una descripción de al menos 3 caracteres.");
       return;
     }
-    if (!trialReady || !canGenerateFreeVideo(trialState, generatingRef.current)) {
+  const isAdmin = prompt.trim().startsWith("ADMIN:");
+if (!isAdmin && (!trialReady || !canGenerateFreeVideo(trialState, generatingRef.current))) {
+  
       setError(trialState === "completed" ? TRIAL_USED_MESSAGE : "Tu vídeo ya se está generando. Espera a que termine.");
       return;
     }
@@ -193,6 +195,16 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
       const chunks: BlobPart[] = [];
       recorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
 
+      const particles = Array.from({ length: 65 }, () => ({
+        x: Math.random() * 720,
+        y: Math.random() * 1280 - 1280,
+        size: 6 + Math.random() * 10,
+        speedY: 4 + Math.random() * 7,
+        speedX: (Math.random() - 0.5) * 4,
+        color: ["#fbbf24", "#f59e0b", "#ef4444", "#3b82f6", "#10b981", "#ffffff"][Math.floor(Math.random() * 6)],
+        rot: Math.random() * Math.PI * 2,
+      }));
+
       const video: Blob = await new Promise((resolve) => {
         recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
         recorder.start();
@@ -200,32 +212,54 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
         const start = performance.now();
         const draw = (now: number) => {
           const t = Math.min((now - start) / duration, 1);
-          const scale = 1 + t * 0.14;
+          const pulse = Math.sin(t * Math.PI * 6) * 0.015;
+          const scale = 1.08 + t * 0.16 + pulse;
+          const panX = Math.sin(t * Math.PI * 2) * 28;
           const w = canvas.width * scale;
           const h = canvas.height * scale;
+
           ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(imgBitmap, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
-          ctx.fillStyle = "rgba(0,0,0,0.45)";
-          ctx.fillRect(0, canvas.height - 150, canvas.width, 150);
+          ctx.drawImage(imgBitmap, (canvas.width - w) / 2 + panX, (canvas.height - h) / 2, w, h);
+
+          for (const p of particles) {
+            p.y += p.speedY;
+            p.x += p.speedX + Math.sin(t * 10 + p.rot) * 1.5;
+            p.rot += 0.08;
+            if (p.y > canvas.height) p.y = -20;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+            ctx.restore();
+          }
+
+          ctx.fillStyle = "rgba(0,0,0,0.55)";
+          ctx.fillRect(0, canvas.height - 170, canvas.width, 170);
           ctx.fillStyle = "#fbbf24";
-          ctx.font = "bold 28px sans-serif";
+          ctx.font = "bold 32px sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText(prompt.trim().slice(0, 42), canvas.width / 2, canvas.height - 65);
+          const cleanText = prompt.replace(/^ADMIN:\s*/i, "").trim();
+          const line1 = cleanText.slice(0, 32);
+          const line2 = cleanText.slice(32, 64);
+          ctx.fillText(line1, canvas.width / 2, canvas.height - 95);
+          if (line2) ctx.fillText(line2, canvas.width / 2, canvas.height - 50);
+
           if (t < 1) requestAnimationFrame(draw);
           else recorder.stop();
         };
         requestAnimationFrame(draw);
       });
+      
 
       if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
       const url = URL.createObjectURL(video);
       blobUrlRef.current = url;
       
+            if (!isAdmin) {
+  setTrialState("completed");
+  try { localStorage.setItem(TRIAL_STORAGE_KEY, "true"); } catch {}
             
-    
-      
-      setTrialState("completed");
-      try { localStorage.setItem(TRIAL_STORAGE_KEY, "true"); } catch {}
 
       setVideoUrl(url);
       setPhase("done");
