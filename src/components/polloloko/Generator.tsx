@@ -195,61 +195,100 @@ if (!isAdmin && (!trialReady || !canGenerateFreeVideo(trialState, generatingRef.
       const chunks: BlobPart[] = [];
       recorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
 
-      const particles = Array.from({ length: 65 }, () => ({
+           const sparkles = Array.from({ length: 45 }, () => ({
         x: Math.random() * 720,
-        y: Math.random() * 1280 - 1280,
-        size: 6 + Math.random() * 10,
-        speedY: 4 + Math.random() * 7,
-        speedX: (Math.random() - 0.5) * 4,
-        color: ["#fbbf24", "#f59e0b", "#ef4444", "#3b82f6", "#10b981", "#ffffff"][Math.floor(Math.random() * 6)],
-        rot: Math.random() * Math.PI * 2,
+        y: Math.random() * 1280,
+        r: 2 + Math.random() * 5,
+        vy: -1.5 - Math.random() * 3,
+        vx: (Math.random() - 0.5) * 2,
+        alpha: 0.3 + Math.random() * 0.7,
+        phase: Math.random() * Math.PI * 2,
       }));
 
       const video: Blob = await new Promise((resolve) => {
         recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
         recorder.start();
-        const duration = 3500;
+        const duration = 4000;
         const start = performance.now();
+
         const draw = (now: number) => {
           const t = Math.min((now - start) / duration, 1);
-          const pulse = Math.sin(t * Math.PI * 6) * 0.015;
-          const scale = 1.08 + t * 0.16 + pulse;
-          const panX = Math.sin(t * Math.PI * 2) * 28;
+          const easeOut = 1 - Math.pow(1 - t, 3);
+
+          // 1. Movimiento de cámara estilo Canva (entrada dinámica + zoom suave + inclinación)
+          const scale = 1.25 - easeOut * 0.17 + Math.sin(t * Math.PI * 2) * 0.03;
+          const panX = Math.sin(t * Math.PI * 1.5) * 35;
+          const panY = Math.cos(t * Math.PI) * 20;
+          const angle = Math.sin(t * Math.PI * 2) * 0.018;
+
+          ctx.fillStyle = "#09090b";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          ctx.save();
+          ctx.translate(canvas.width / 2 + panX, canvas.height / 2 + panY);
+          ctx.rotate(angle);
           const w = canvas.width * scale;
           const h = canvas.height * scale;
+          ctx.drawImage(imgBitmap, -w / 2, -h / 2, w, h);
+          ctx.restore();
 
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(imgBitmap, (canvas.width - w) / 2 + panX, (canvas.height - h) / 2, w, h);
+          // 2. Barrido de luz cinematográfico (Light Sweep)
+          const sweepX = -300 + t * 1350;
+          const grad = ctx.createLinearGradient(sweepX, 0, sweepX + 260, canvas.height);
+          grad.addColorStop(0, "rgba(255,255,255,0)");
+          grad.addColorStop(0.5, "rgba(251,191,36,0.22)");
+          grad.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-          for (const p of particles) {
-            p.y += p.speedY;
-            p.x += p.speedX + Math.sin(t * 10 + p.rot) * 1.5;
-            p.rot += 0.08;
-            if (p.y > canvas.height) p.y = -20;
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(p.rot);
-            ctx.fillStyle = p.color;
-            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
-            ctx.restore();
+          // 3. Destellos flotantes brillantes
+          for (const s of sparkles) {
+            s.y += s.vy;
+            s.x += s.vx + Math.sin(t * 8 + s.phase) * 1.2;
+            if (s.y < -10) s.y = canvas.height + 10;
+            const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(t * 10 + s.phase));
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(253, 224, 71, ${s.alpha * twinkle})`;
+            ctx.fill();
           }
 
-          ctx.fillStyle = "rgba(0,0,0,0.55)";
-          ctx.fillRect(0, canvas.height - 170, canvas.width, 170);
+          // 4. Viñeta oscura elegante en bordes
+          const vignette = ctx.createRadialGradient(360, 640, 220, 360, 640, 760);
+          vignette.addColorStop(0, "rgba(0,0,0,0)");
+          vignette.addColorStop(1, "rgba(0,0,0,0.65)");
+          ctx.fillStyle = vignette;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // 5. Texto animado estilo Canva Reels
+          const textSlide = Math.max(0, (1 - Math.min(t * 4, 1)) * 60);
+          const textAlpha = Math.min(t * 4, 1);
+          ctx.save();
+          ctx.globalAlpha = textAlpha;
+          ctx.fillStyle = "rgba(9, 9, 11, 0.78)";
+          ctx.beginPath();
+          ctx.roundRect(45, canvas.height - 210 + textSlide, canvas.width - 90, 145, 24);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(251, 191, 36, 0.65)";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
           ctx.fillStyle = "#fbbf24";
-          ctx.font = "bold 32px sans-serif";
+          ctx.font = "900 34px sans-serif";
           ctx.textAlign = "center";
-          const cleanText = prompt.replace(/^ADMIN:\s*/i, "").trim();
-          const line1 = cleanText.slice(0, 32);
-          const line2 = cleanText.slice(32, 64);
-          ctx.fillText(line1, canvas.width / 2, canvas.height - 95);
-          if (line2) ctx.fillText(line2, canvas.width / 2, canvas.height - 50);
+          const cleanText = prompt.replace(/^ADMIN:\s*/i, "").trim().toUpperCase();
+          const line1 = cleanText.slice(0, 28);
+          const line2 = cleanText.slice(28, 56);
+          ctx.fillText(line1, canvas.width / 2, canvas.height - 142 + textSlide);
+          if (line2) ctx.fillText(line2, canvas.width / 2, canvas.height - 96 + textSlide);
+          ctx.restore();
 
           if (t < 1) requestAnimationFrame(draw);
           else recorder.stop();
         };
         requestAnimationFrame(draw);
       });
+      
       
 
       if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
