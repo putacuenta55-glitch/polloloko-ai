@@ -219,7 +219,7 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
       const rawUrl = Array.isArray(parsed) ? (parsed[0]?.url || parsed[0]?.video?.url || parsed[0]) : null;
       if (!rawUrl || typeof rawUrl !== "string") throw new Error("No se recibió el enlace del vídeo MP4. Tu prueba no se ha gastado.");
 
-      const finalVideoUrl = rawUrl.startsWith("http") ? rawUrl : `https://hf.space{rawUrl}`;
+      const finalVideoUrl = rawUrl.startsWith("http") ? rawUrl : "https://" + "hf-asdqqq-wan2-2-12v-v3.hf.space" + rawUrl`;
       const videoRes = await fetch(finalVideoUrl);
       if (!videoRes.ok) throw new Error("No se pudo descargar el MP4 generado.");
       const video = await videoRes.blob();
