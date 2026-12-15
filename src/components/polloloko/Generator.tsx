@@ -493,10 +493,11 @@ if (!isAdmin && (!trialReady || !canGenerateFreeVideo(trialState, generatingRef.
       {trialState === "completed" && <p role="status" className="text-center text-sm text-amber-300">{TRIAL_USED_MESSAGE}</p>}
       {trialState === "pending" && <p role="status" className="text-center text-sm text-amber-300">Tu vídeo ya se está generando en otra solicitud. Espera a que termine y recarga.</p>}
 
-            <Button type="button" onClick={generate} disabled={!prompt.trim().startsWith("ADMIN:") && (!trialReady || !canGenerateFreeVideo(trialState, phase === "submitting"))} className="w-full rounded-2xl bg-amber-400 py-7 text-base font-black tracking-wide text-zinc-950 shadow-lg shadow-amber-500/20 hover:bg-amber-300">
+                  <Button type="button" onClick={generate} disabled={!prompt.trim().startsWith("ADMIN:") && (!trialReady || !canGenerateFreeVideo(trialState, phase === "submitting"))} className="w-full rounded-2xl bg-amber-400 py-7 text-base font-black tracking-wide text-zinc-950 shadow-lg shadow-amber-500/20 hover:bg-amber-300">
         {phase === "submitting" ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Sparkles className="mr-2 h-5 w-5" />}
         {phase === "submitting" ? "Generando vídeo..." : !prompt.trim().startsWith("ADMIN:") && trialState === "completed" ? "Prueba gratuita utilizada" : "GENERAR VÍDEO IA"}
       </Button>
+      
       
 
       {openAvatar && (
