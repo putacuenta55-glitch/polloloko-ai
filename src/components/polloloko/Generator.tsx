@@ -183,7 +183,8 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
         });
       }
 
-            const baseUrl = "https://hf.space";
+            const baseUrl = "https://" + "hf-asdqqq-wan2-2-12v-v3.hf.space/gradio_api";
+      
       const upForm = new FormData();
       upForm.append("files", inputImage, inputImage.name || "input.png");
       const upRes = await fetch(`${baseUrl}/upload`, { method: "POST", body: upForm });
