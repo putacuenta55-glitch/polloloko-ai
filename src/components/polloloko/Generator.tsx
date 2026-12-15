@@ -183,22 +183,49 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
         });
       }
 
-      const form = new FormData();
-      form.append("code", code);
-      form.append("input_image", inputImage);
-      form.append("prompt", fullPrompt.slice(0, PROMPT_MAX));
-      const response = await fetch("/api/generate", { method: "POST", body: form });
-      if (!response.ok) {
-        const result = await response.json() as { error?: string; used?: boolean; locked?: boolean };
-        if (result.used) setTrialState("completed");
-        if (result.locked) onLock();
-        throw new Error(result.error || "No se pudo generar el vídeo. Tu prueba no se ha gastado.");
-      }
-      const video = await response.blob();
-      if (video.type !== "video/mp4" || video.size < 12) throw new Error("No se recibió un MP4 válido. Tu prueba no se ha gastado.");
+            const baseUrl = "https://hf.space";
+      const upForm = new FormData();
+      upForm.append("files", inputImage, inputImage.name || "input.png");
+      const upRes = await fetch(`${baseUrl}/upload`, { method: "POST", body: upForm });
+      if (!upRes.ok) throw new Error("El servidor gratuito de Hugging Face está dormido o saturado. Inténtalo en 1 minuto.");
+      const uploaded = await upRes.json();
+      const filePath = Array.isArray(uploaded) ? uploaded[0] : null;
+      if (!filePath) throw new Error("No se pudo subir la imagen al generador gratuito.");
+
+      const callRes = await fetch(`${baseUrl}/call/generate_video`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          data: [
+            { path: filePath, meta: { _type: "gradio.FileData" } },
+            { path: filePath, meta: { _type: "gradio.FileData" } },
+            fullPrompt.slice(0, PROMPT_MAX),
+            "low quality, blurry, static, distorted",
+            6, 3.5, 1, 1, 42, true
+          ],
+        }),
+      });
+      if (!callRes.ok) throw new Error("Hugging Face está ocupado ahora mismo. Espera 1 minuto y vuelve a intentarlo.");
+      const { event_id } = await callRes.json();
+      if (!event_id) throw new Error("No se pudo iniciar la cola de vídeo gratuita.");
+
+      const streamRes = await fetch(`${baseUrl}/call/generate_video/${event_id}`);
+      if (!streamRes.ok) throw new Error("Error al recibir respuesta del servidor gratuito.");
+      const text = await streamRes.text();
+      const dataLine = text.split("\n").find((l) => l.startsWith("data:"));
+      if (!dataLine) throw new Error("El servidor gratuito tardó demasiado en responder. Tu prueba gratuita no se ha gastado.");
+      const parsed = JSON.parse(dataLine.slice(5).trim());
+      const rawUrl = Array.isArray(parsed) ? (parsed[0]?.url || parsed[0]?.video?.url || parsed[0]) : null;
+      if (!rawUrl || typeof rawUrl !== "string") throw new Error("No se recibió el enlace del vídeo MP4. Tu prueba no se ha gastado.");
+
+      const finalVideoUrl = rawUrl.startsWith("http") ? rawUrl : `https://hf.space{rawUrl}`;
+      const videoRes = await fetch(finalVideoUrl);
+      if (!videoRes.ok) throw new Error("No se pudo descargar el MP4 generado.");
+      const video = await videoRes.blob();
       if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
       const url = URL.createObjectURL(video);
       blobUrlRef.current = url;
+      
       setTrialState("completed");
       try { localStorage.setItem(TRIAL_STORAGE_KEY, "true"); } catch {}
 
