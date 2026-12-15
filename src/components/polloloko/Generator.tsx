@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, ChevronDown, CreditCard, Download, ImagePlus, Loader2, PlayCircle, RotateCcw, Sparkles, Trash2, UserPlus, X } from "lucide-react";
 import mascot from "@/assets/polloloko-mascot.webp";
 import { Button } from "@/components/ui/button";
 import { PROMPT_MAX } from "@/lib/fal-models";
-import { extractVideoUrl, WAN_ENDPOINT, WAN_SPACE_HOST } from "@/lib/gradio";
+import { getFreeTrialStatus } from "@/lib/video.functions";
+import { canGenerateFreeVideo, TRIAL_USED_MESSAGE, TRIAL_STORAGE_KEY, type TrialState } from "@/lib/video-trial";
 
 
 import { cn } from "@/lib/utils";
@@ -71,10 +71,11 @@ const toDataUrl = (f: File): Promise<string> =>
   });
 
 export function Generator({ code, onLock }: { code: string; onLock: () => void }) {
-  const runGeneration = useServerFn(generateWanVideo);
   const [prompt, setPrompt] = useState("");
-  const [credits, setCredits] = useState(0);
-  const [isPro, setIsPro] = useState(false);
+  const [trialState, setTrialState] = useState<TrialState>("available");
+  const [trialReady, setTrialReady] = useState(false);
+  const generatingRef = useRef(false);
+  const blobUrlRef = useRef<string | null>(null);
   const [style, setStyle] = useState(STYLES[0]!);
   const [showExtra, setShowExtra] = useState(false);
   const [chickenCameo, setChickenCameo] = useState(false);
@@ -97,26 +98,15 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
   const resultRef = useRef<HTMLElement | null>(null);
     useEffect(() => {
     try {
-      let c = Number(localStorage.getItem("polloloko:credits") ?? "1");
-      let p = localStorage.getItem("polloloko:pro") === "true";
-      const params = new URLSearchParams(window.location.search);
+      getFreeTrialStatus().then(({ state }) => {
+        const localUsed = (() => { try { return localStorage.getItem(TRIAL_STORAGE_KEY) === "true"; } catch { return false; } })();
+        setTrialState(localUsed ? "completed" : state);
+        try {
+          if (state === "completed") localStorage.setItem(TRIAL_STORAGE_KEY, "true");
 
-      if (params.get("pagado") === "true") {
-        if (params.get("pro") === "true") {
-          p = true;
-          localStorage.setItem("polloloko:pro", "true");
-        } else if (params.get("pack") === "true") {
-          c += 5;
-          localStorage.setItem("polloloko:credits", String(c));
-        } else {
-          c += 1;
-          localStorage.setItem("polloloko:credits", String(c));
-        }
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-
-      setCredits(c);
-      setIsPro(p);
+        } catch {}
+        setTrialReady(true);
+      }).catch(() => setError("No se pudo comprobar tu prueba gratuita. Recarga la página para intentarlo de nuevo."));
 
       const saved = localStorage.getItem("polloloko:avatar_data");
       if (saved) {
@@ -130,6 +120,7 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
     };
   }, []);
 
@@ -162,14 +153,16 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
     if (prompt.trim().length < 3) {
       setError("Escribe una descripción de al menos 3 caracteres.");
       return;
-    }if (!isPro && credits <= 0) {
-      setError("Elige uno de los planes de Stripe abajo para activar tu cuenta.");
+    }
+    if (!trialReady || !canGenerateFreeVideo(trialState, generatingRef.current)) {
+      setError(trialState === "completed" ? TRIAL_USED_MESSAGE : "Tu vídeo ya se está generando. Espera a que termine.");
       return;
     }
 
     const usesAvatar = prompt.toLowerCase().includes(avatarName.toLowerCase());
-    const fullPrompt = `${usesAvatar ? `Protagonizado por ${avatarTraits}. ` : ""}${prompt}. ${selectedStyle.suffix}`.trim();
+    const fullPrompt = `${usesAvatar ? `Protagonizado por ${avatarTraits}. ` : ""}${prompt}. ${style.suffix}`.trim();
 
+    generatingRef.current = true;
     setPhase("submitting");
     setVideoUrl(null);
     setError(null);
@@ -186,45 +179,32 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
         });
       }
 
-      const uploadForm = new FormData();
-      uploadForm.append("files", inputImage);
-      const upRes = await fetch(`https://${WAN_SPACE_HOST}/gradio_api/upload`, {
-        method: "POST",
-        body: uploadForm,
-      });
-      if (!upRes.ok) throw new Error("Error subiendo la imagen al generador.");
-      const [uploadedPath] = await upRes.json();
-
-      const fileObj = { path: uploadedPath, meta: { _type: "gradio.FileData" } };
-      const callRes = await fetch(`https://${WAN_SPACE_HOST}/gradio_api/call${WAN_ENDPOINT}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          data: [fileObj, null, fullPrompt, 6, "low quality, blurry, static, distorted", 3.5, 1, 1, 42, true, 6, "UniPCMultistep", 3, "16", true, [], true],
-        }),
-      });
-      if (!callRes.ok) throw new Error("El generador gratuito está ocupado ahora mismo.");
-      const { event_id } = await callRes.json();
-
-      const streamRes = await fetch(`https://${WAN_SPACE_HOST}/gradio_api/call${WAN_ENDPOINT}/${event_id}`);
-      const streamText = await streamRes.text();
-      const dataLine = streamText.split("\n").reverse().find((l) => l.startsWith("data: "));
-      if (!dataLine) throw new Error("No se recibió respuesta del generador.");
-      const parsed = JSON.parse(dataLine.slice(6));
-      const url = extractVideoUrl(parsed);
-      if (!url) throw new Error("No se recibió vídeo del servidor.");
-
-      if (!isPro && credits > 0) {
-        const next = credits - 1;
-        setCredits(next);
-        localStorage.setItem("polloloko:credits", String(next));
+      const form = new FormData();
+      form.append("code", code);
+      form.append("input_image", inputImage);
+      form.append("prompt", fullPrompt.slice(0, PROMPT_MAX));
+      const response = await fetch("/api/generate", { method: "POST", body: form });
+      if (!response.ok) {
+        const result = await response.json() as { error?: string; used?: boolean; locked?: boolean };
+        if (result.used) setTrialState("completed");
+        if (result.locked) onLock();
+        throw new Error(result.error || "No se pudo generar el vídeo. Tu prueba no se ha gastado.");
       }
+      const video = await response.blob();
+      if (video.type !== "video/mp4" || video.size < 12) throw new Error("No se recibió un MP4 válido. Tu prueba no se ha gastado.");
+      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+      const url = URL.createObjectURL(video);
+      blobUrlRef.current = url;
+      setTrialState("completed");
+      try { localStorage.setItem(TRIAL_STORAGE_KEY, "true"); } catch {}
 
       setVideoUrl(url);
       setPhase("done");
     } catch (e) {
       setPhase("error");
-      setError(e instanceof Error ? e.message : String(e));
+      setError(e instanceof Error ? e.message : "No se pudo recibir el vídeo. Espera 1 minuto y vuelve a intentarlo.");
+    } finally {
+      generatingRef.current = false;
     }
   };
       
@@ -236,11 +216,11 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
           <div>
             <h1 className="text-2xl font-black text-amber-400">polloloko</h1>
             <p className="text-xs text-zinc-400">
-              {isPro ? "✨ Plan Pro Ilimitado Activo" : credits > 0 ? `🎟️ Tienes ${credits} vídeo(s) pagado(s)` : "Texto, foto y tu Avatar IA"}
+              {trialState === "completed" ? "Prueba gratuita utilizada" : "1 vídeo personalizado gratis por cliente"}
             </p>
           </div>
         </div>
-        <Button type="button" onClick={runFreeDemo} className="rounded-full bg-amber-400 px-5 py-2.5 text-xs font-extrabold text-zinc-950 shadow-lg hover:bg-amber-300">
+        <Button type="button" onClick={runFreeDemo} disabled={phase === "submitting"} className="rounded-full bg-amber-400 px-5 py-2.5 text-xs font-extrabold text-zinc-950 shadow-lg hover:bg-amber-300">
           <PlayCircle className="mr-1.5 h-4 w-4" /> Probar Demo Gratis
         </Button>
       </header>
@@ -250,7 +230,7 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
           {phase === "submitting" ? (
             <div className="flex w-full flex-col items-center gap-4 py-10 text-center">
               <Loader2 className="h-9 w-9 animate-spin text-amber-400" />
-              <p className="font-bold text-amber-300">{isDemo ? "Cargando vista previa gratuita..." : "Generando tu vídeo con Wan 2.2..."}</p>
+              <p className="font-bold text-amber-300">{isDemo ? "Cargando vista previa gratuita..." : "Generando tu vídeo con Wan 2.1..."}</p>
               {!isDemo && (
                 <>
                   <div className="h-2 w-full max-w-md overflow-hidden rounded-full bg-muted">
@@ -287,7 +267,7 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
               </div>
               <video src={videoUrl} controls autoPlay loop playsInline className="mx-auto max-h-[500px] w-full rounded-2xl bg-black" />
               <Button asChild className="w-full rounded-xl bg-amber-400 py-5 font-black text-zinc-950 hover:bg-amber-300">
-                <a href={`/api/download?url=${encodeURIComponent(videoUrl)}&name=polloloko-wan`}>
+                <a href={videoUrl} download="polloloko.mp4">
                   <Download className="mr-2 h-4 w-4" /> Descargar MP4
                 </a>
               </Button>
@@ -447,9 +427,12 @@ export function Generator({ code, onLock }: { code: string; onLock: () => void }
         </div>
       )}
 
-      <Button type="button" onClick={generate} disabled={phase === "submitting"} className="w-full rounded-2xl bg-amber-400 py-6 text-base font-black uppercase text-zinc-950 shadow-xl hover:bg-amber-300">
+      {trialState === "completed" && <p role="status" className="text-center text-sm text-amber-300">{TRIAL_USED_MESSAGE}</p>}
+      {trialState === "pending" && <p role="status" className="text-center text-sm text-amber-300">Tu vídeo ya se está generando en otra solicitud. Espera a que termine y recarga.</p>}
+
+      <Button type="button" onClick={generate} disabled={!trialReady || !canGenerateFreeVideo(trialState, phase === "submitting")} className="w-full rounded-2xl bg-amber-400 py-6 text-base font-black uppercase text-zinc-950 shadow-xl hover:bg-amber-300">
         {phase === "submitting" ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Sparkles className="mr-2 h-5 w-5" />}
-        {phase === "submitting" ? "Generando vídeo..." : isPro || credits > 0 ? "Generar Vídeo IA" : "Elige un Plan Arriba para Generar"}
+        {phase === "submitting" ? "Generando vídeo..." : trialState === "completed" ? "Prueba gratuita utilizada" : !trialReady ? "Comprobando prueba gratuita..." : "Generar Vídeo IA"}
       </Button>
 
       {openAvatar && (

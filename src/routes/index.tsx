@@ -64,7 +64,7 @@ function Index() {
           <div className="space-y-4">
             <div>
               <h3 className="font-semibold text-white">¿Cómo funciona el generador de vídeos con IA?</h3>
-              <p>Transforma una fotografía y tu descripción en un clip fluido de 3,5 segundos usando el modelo Wan 2.2 de inteligencia artificial.</p>
+              <p>Transforma una fotografía y tu descripción en un clip fluido de 3,5 segundos usando el modelo Wan 2.1 de inteligencia artificial.</p>
             </div>
             <div>
               <h3 className="font-semibold text-white">¿Puedo compartir los vídeos en redes sociales?</h3>

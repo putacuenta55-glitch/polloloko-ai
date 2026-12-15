@@ -9,4 +9,4 @@
 
 - [ ] Gestionar errores 503 y límites horarios sin gastar la prueba.
 - [ ] Recibir MP4 binario y ofrecer reproducción y descarga.
-- [ ] Eliminar referencias a FAL_KEY y comprobar compatibilidad de despliegue.
+- [ ] Eliminar la clave anterior del código y comprobar compatibilidad de despliegue.
