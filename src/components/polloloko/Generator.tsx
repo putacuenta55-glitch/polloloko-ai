@@ -256,10 +256,13 @@ if (!isAdmin && (!trialReady || !canGenerateFreeVideo(trialState, generatingRef.
       const url = URL.createObjectURL(video);
       blobUrlRef.current = url;
       
-            if (!isAdmin) {
+    
+  
+    if (!isAdmin) {
   setTrialState("completed");
   try { localStorage.setItem(TRIAL_STORAGE_KEY, "true"); } catch {}
-            
+    }
+      
 
       setVideoUrl(url);
       setPhase("done");
