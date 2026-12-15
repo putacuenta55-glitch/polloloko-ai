@@ -1,6 +1,7 @@
-export const WAN_SPACE = "hf-Asdqqq/wan2-2-i2v-v3";
-export const WAN_ENDPOINT = "/generate_video";
-export const WAN_SPACE_HOST = "hf-asdqqq-wan2-2-i2v-v3.hf.space";
+export const WAN_SPACE = "Wan-AI/Wan2.1";
+export const WAN_ENDPOINT = "/generate";
+export const WAN_SPACE_HOST = "wan-ai-wan2-1.hf.space";
+
 
 export const WAN_VIDEO_SETTINGS = {
   steps: 6,
